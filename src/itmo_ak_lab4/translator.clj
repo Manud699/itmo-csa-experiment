@@ -1,6 +1,6 @@
 (ns itmo-ak-lab4.translator
-  (:require [itmo-ak-lab4.isa :as isa]))
-
+  (:require [itmo-ak-lab4.isa :as isa]
+            [itmo-ak-lab4.parser :as parser]))
 (def binary-ops
   "Lisp operator -> ISA instruction."
   {'+ :add
@@ -49,7 +49,14 @@
     :else
     (throw (ex-info (str "Cannot translate: " expr) {:expr expr}))))
 
+(defn translate-program
+  "Program text -> vector of instructions, ending with halt."
+  [text]
+  (conj (vec (mapcat translate (parser/parse text)))
+        {:op :halt}))
+
 (comment
   (translate 5)
   (run! prn (translate '(+ 1 2)))
-  (map #(format "0x%08X" (isa/encode %)) (translate '(print-char (read-char)))))
+  (map #(format "0x%08X" (isa/encode %)) (translate '(print-char (read-char))))
+  (run! prn (translate-program "(print-char 72) (print-char 105)")))
