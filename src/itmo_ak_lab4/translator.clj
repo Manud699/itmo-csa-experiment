@@ -1,4 +1,5 @@
-(ns itmo-ak-lab4.translator)
+(ns itmo-ak-lab4.translator
+  (:require [itmo-ak-lab4.isa :as isa]))
 
 (def binary-ops
   "Lisp operator -> ISA instruction."
@@ -27,13 +28,28 @@
 
     (seq? expr)
     (let [[operator x y] expr]
-      (if (contains? binary-ops operator)
+      (cond
+        (contains? binary-ops operator)
         (vec (concat (translate x)
                      push-t0
                      (translate y)
                      pop-t1
                      [{:op (get binary-ops operator) :a :t0 :b :t1 :c :t0}]))
+
+        (= operator 'print-char)
+        (conj (translate x)
+              {:op :sb :a :t0 :b :zero :imm isa/output-port})
+
+        (= operator 'read-char)
+        [{:op :lb :a :t0 :b :zero :imm isa/input-port}]
+
+        :else
         (throw (ex-info (str "Unknown form: " operator) {:expr expr}))))
 
     :else
     (throw (ex-info (str "Cannot translate: " expr) {:expr expr}))))
+
+(comment
+  (translate 5)
+  (run! prn (translate '(+ 1 2)))
+  (map #(format "0x%08X" (isa/encode %)) (translate '(print-char (read-char)))))
