@@ -1,4 +1,10 @@
 (ns itmo-ak-lab4.isa)
+; Memory map (64 KB)
+(def ^:const code-start 0x0000)
+(def ^:const data-start 0x4000)
+(def ^:const stack-top 0xFE00)
+(def ^:const input-port 0xFF00)
+(def ^:const output-port 0xFF04)
 
 (def registers
   "register name -> 4-bit number"
