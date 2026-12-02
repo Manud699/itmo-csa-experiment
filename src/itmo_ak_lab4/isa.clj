@@ -1,4 +1,11 @@
-(ns itmo-ak-lab4.isa)
+(ns itmo-ak-lab4.isa
+  (:require [clojure.string :as str]))
+;; Memory map (64 KB)
+(def ^:const code-start 0x0000)
+(def ^:const data-start 0x4000)
+(def ^:const stack-top 0xFE00)
+(def ^:const input-port 0xFF00)
+(def ^:const output-port 0xFF04)
 
 (def registers
   "register name -> 4-bit number"
@@ -92,3 +99,18 @@
       :r {:op opcode :a a :b b :c c}
       :i {:op opcode :a a :b b :imm imm})))
 
+(defn format-instruction
+  "Instruction map -> assembly text, e.g. \"add t0, t1, t2\"."
+  [{:keys [op a b c imm]}]
+  (let [args (remove nil? [a b c imm])]
+    (if (empty? args)
+      (name op)
+      (str (name op) " " (str/join ", " (map #(if (keyword? %) (name %) %) args))))))
+
+(defn word->bytes
+  "32-bit word -> 4 bytes, little endian (lowest byte first)."
+  [word]
+  [(bit-and word 0xFF)
+   (bit-and (bit-shift-right word 8) 0xFF)
+   (bit-and (bit-shift-right word 16) 0xFF)
+   (bit-and (bit-shift-right word 24) 0xFF)])
