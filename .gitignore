@@ -15,3 +15,5 @@ pom.xml.asc
 .clj-kondo/.cache
 .lsp/.cache
 .calva/
+examples/*.bin
+examples/*.debug
