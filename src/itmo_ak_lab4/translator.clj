@@ -1,5 +1,7 @@
 (ns itmo-ak-lab4.translator
-  (:require [itmo-ak-lab4.isa :as isa]
+  (:require [clojure.java.io :as io]
+            [clojure.string :as str]
+            [itmo-ak-lab4.isa :as isa]
             [itmo-ak-lab4.parser :as parser]))
 (def binary-ops
   "Lisp operator -> ISA instruction."
@@ -54,6 +56,46 @@
   [text]
   (conj (vec (mapcat translate (parser/parse text)))
         {:op :halt}))
+
+(defn debug-lines
+  "Instructions -> lines \"address - HEX - mnemonic\"."
+  [instructions]
+  (map-indexed (fn [index instr]
+                 (format "%04X - %08X - %s"
+                         (+ isa/code-start (* 4 index))
+                         (isa/encode instr)
+                         (isa/format-instruction instr)))
+               instructions))
+
+(defn write-binary
+  "Write the instructions as 32-bit little endian words."
+  [path instructions]
+  (let [bytes (mapcat (comp isa/word->bytes isa/encode) instructions)]
+    (with-open [out (io/output-stream path)]
+      (.write out (byte-array (map unchecked-byte bytes))))))
+
+(defn debug-path
+  "programa.bin -> programa.debug"
+  [target-path]
+  (str (str/replace target-path #"\.bin$" "") ".debug"))
+
+(defn translate-file
+  "Translate a source file into a binary file and a debug file."
+  [source-path target-path]
+  (let [instructions (translate-program (slurp source-path))]
+    (write-binary target-path instructions)
+    (spit (debug-path target-path) (str (str/join "\n" (debug-lines instructions)) "\n"))
+    instructions))
+
+(defn -main
+  "Usage: lein run -m itmo-ak-lab4.translator <source.lisp> <target.bin>"
+  [& args]
+  (if (= 2 (count args))
+    (let [[source target] args
+          instructions (translate-file source target)]
+      (println "source LoC:" (count (str/split-lines (slurp source)))
+               "code instr:" (count instructions)))
+    (println "Usage: lein run -m itmo-ak-lab4.translator <source.lisp> <target.bin>")))
 
 (comment
   (translate 5)
