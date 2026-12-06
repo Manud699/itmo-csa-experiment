@@ -6,24 +6,24 @@
             [itmo-ak-lab4.translator :as t]))
 
 (deftest translate-number-test
-  (is (= [{:op :addi :a :t0 :b :zero :imm 5}] (t/translate 5))))
+  (is (= [{:op :addi :a :t0 :b :zero :imm 5}] (t/translate {} 5))))
 
 (deftest translate-arithmetic-test
-  (let [code (t/translate '(+ 1 2))]
+  (let [code (t/translate {} '(+ 1 2))]
     (is (= 7 (count code)))
     (is (= {:op :add :a :t0 :b :t1 :c :t0} (last code))))
   (testing "nested expressions"
-    (is (= 13 (count (t/translate '(- (* 2 3) 1)))))))
+    (is (= 13 (count (t/translate {} '(- (* 2 3) 1)))))))
 
 (deftest translate-io-test
   (is (= [{:op :lb :a :t0 :b :zero :imm isa/input-port}]
-         (t/translate '(read-char))))
+         (t/translate {} '(read-char))))
   (is (= {:op :sb :a :t0 :b :zero :imm isa/output-port}
-         (last (t/translate '(print-char 65))))))
+         (last (t/translate {} '(print-char 65))))))
 
 (deftest translate-errors-test
-  (is (thrown? clojure.lang.ExceptionInfo (t/translate '(foo 1 2))))
-  (is (thrown? clojure.lang.ExceptionInfo (t/translate "text"))))
+  (is (thrown? clojure.lang.ExceptionInfo (t/translate {} '(foo 1 2))))
+  (is (thrown? clojure.lang.ExceptionInfo (t/translate {} "text"))))
 
 (deftest translate-program-test
   (let [code (t/translate-program "(print-char 72) (print-char 105)")]
@@ -57,13 +57,13 @@
     (is (str/includes? (slurp (io/file dir "hi.debug")) "0008 - 00000000 - halt"))))
 
 (deftest translate-comparison-test
-  (is (= {:op :slt :a :t0 :b :t1 :c :t0} (last (t/translate '(< 1 2)))))
-  (is (= {:op :seq :a :t0 :b :t1 :c :t0} (last (t/translate '(= 1 2))))))
+  (is (= {:op :slt :a :t0 :b :t1 :c :t0} (last (t/translate {} '(< 1 2)))))
+  (is (= {:op :seq :a :t0 :b :t1 :c :t0} (last (t/translate {} '(= 1 2))))))
 
 (deftest translate-progn-test
-  (is (= (concat (t/translate '(print-char 72)) (t/translate '(print-char 105)))
-         (t/translate '(progn (print-char 72) (print-char 105)))))
-  (is (= [{:op :addi :a :t0 :b :zero :imm 0}] (t/translate '(progn)))))
+  (is (= (concat (t/translate {} '(print-char 72)) (t/translate {} '(print-char 105)))
+         (t/translate {} '(progn (print-char 72) (print-char 105)))))
+  (is (= [{:op :addi :a :t0 :b :zero :imm 0}] (t/translate {} '(progn)))))
 
 (deftest translate-if-test
   (is (= [{:op :addi :a :t0 :b :zero :imm 1}                ; 0  condition
@@ -73,7 +73,7 @@
           {:op :jmp :imm 2}                                 ; 4  go to 5 + 2 = 7 (end)
           {:op :addi :a :t0 :b :zero :imm 78}               ; 5  else
           {:op :sb :a :t0 :b :zero :imm isa/output-port}]   ; 6
-         (t/translate '(if 1 (print-char 89) (print-char 78))))))
+         (t/translate {} '(if 1 (print-char 89) (print-char 78))))))
 
 (deftest translate-while-test
   (is (= [{:op :addi :a :t0 :b :zero :imm 1}                ; 0  condition
@@ -81,4 +81,16 @@
           {:op :lb :a :t0 :b :zero :imm isa/input-port}     ; 2  body
           {:op :sb :a :t0 :b :zero :imm isa/output-port}    ; 3
           {:op :jmp :imm -5}]                               ; 4  go to 5 - 5 = 0 (condition)
-         (t/translate '(while 1 (print-char (read-char)))))))
+         (t/translate {} '(while 1 (print-char (read-char)))))))
+
+(deftest variable-table-test
+  (is (= {'i 0x4000 'n 0x4004}
+         (t/variable-table '[(setq i 0) (while 1 (setq n (+ i 1))) (setq i 5)]))))
+
+(deftest translate-variables-test
+  (let [env {:vars {'x 0x4000}}]
+    (is (= [{:op :lw :a :t0 :b :zero :imm 0x4000}] (t/translate env 'x)))
+    (is (= [{:op :addi :a :t0 :b :zero :imm 7}
+            {:op :sw :a :t0 :b :zero :imm 0x4000}]
+           (t/translate env '(setq x 7))))
+    (is (thrown? clojure.lang.ExceptionInfo (t/translate env 'y)))))
