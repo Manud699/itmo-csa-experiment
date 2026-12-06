@@ -25,20 +25,40 @@
 
 (declare translate)
 
+(defn setq-names
+  "Every name that appears as (setq name ...) inside expr."
+  [expr]
+  (if (seq? expr)
+    (let [own (if (= 'setq (first expr)) [(second expr)] [])]
+      (concat own (mapcat setq-names (rest expr))))
+    []))
+
+(defn variable-table
+  "Variable name -> address in the data section (one word each)."
+  [forms]
+  (let [names (distinct (mapcat setq-names forms))]
+    (zipmap names (range isa/data-start 0x10000 4))))
+
+(defn translate-setq
+  "(setq x v): store v in the variable x. Returns v (it stays in t0)."
+  [env name value]
+  (conj (translate env value)
+        {:op :sw :a :t0 :b :zero :imm (get (:vars env) name)}))
+
 (defn translate-progn
   "(progn e1 e2 ...): run each expression in order. The last value stays in t0."
-  [exprs]
+  [env exprs]
   (if (empty? exprs)
     [{:op :addi :a :t0 :b :zero :imm 0}]
-    (vec (mapcat translate exprs))))
+    (vec (mapcat #(translate env %) exprs))))
 
 (defn translate-if
   "(if c a b): the value of a when c is not 0, otherwise the value of b.
   A jump of n skips the next n instructions (it counts from PC+4)."
-  [c a b]
-  (let [cond-code (translate c)
-        then-code (translate a)
-        else-code (translate b)]
+  [env c a b]
+  (let [cond-code (translate env c)
+        then-code (translate env a)
+        else-code (translate env b)]
     (vec (concat cond-code
                  [{:op :beq :a :t0 :b :zero :imm (inc (count then-code))}]
                  then-code
@@ -47,46 +67,55 @@
 
 (defn translate-while
   "(while c body): repeat body while c is not 0. Always returns 0."
-  [c body]
-  (let [cond-code (translate c)
-        body-code (translate body)]
+  [env c body]
+  (let [cond-code (translate env c)
+        body-code (translate env body)]
     (vec (concat cond-code
                  [{:op :beq :a :t0 :b :zero :imm (inc (count body-code))}]
                  body-code
                  [{:op :jmp :imm (- (+ (count cond-code) (count body-code) 2))}]))))
 
 (defn translate
-  "Expression -> vector of instructions. The result is left in t0."
-  [expr]
+  "Expression -> vector of instructions. The result is left in t0.
+  env holds the tables of the program, e.g. {:vars {'x 0x4000}}."
+  [env expr]
   (cond
     (number? expr)
     [{:op :addi :a :t0 :b :zero :imm expr}]
+
+    (symbol? expr)
+    (if (contains? (:vars env) expr)
+      [{:op :lw :a :t0 :b :zero :imm (get (:vars env) expr)}]
+      (throw (ex-info (str "Unknown variable: " expr) {:expr expr})))
 
     (seq? expr)
     (let [[operator x y z] expr]
       (cond
         (contains? binary-ops operator)
-        (vec (concat (translate x)
+        (vec (concat (translate env x)
                      push-t0
-                     (translate y)
+                     (translate env y)
                      pop-t1
                      [{:op (get binary-ops operator) :a :t0 :b :t1 :c :t0}]))
 
         (= operator 'print-char)
-        (conj (translate x)
+        (conj (translate env x)
               {:op :sb :a :t0 :b :zero :imm isa/output-port})
 
         (= operator 'read-char)
         [{:op :lb :a :t0 :b :zero :imm isa/input-port}]
 
         (= operator 'progn)
-        (translate-progn (rest expr))
+        (translate-progn env (rest expr))
 
         (= operator 'if)
-        (translate-if x y z)
+        (translate-if env x y z)
 
         (= operator 'while)
-        (translate-while x y)
+        (translate-while env x y)
+
+        (= operator 'setq)
+        (translate-setq env x y)
 
         :else
         (throw (ex-info (str "Unknown form: " operator) {:expr expr}))))
@@ -97,8 +126,10 @@
 (defn translate-program
   "Program text -> vector of instructions, ending with halt."
   [text]
-  (conj (vec (mapcat translate (parser/parse text)))
-        {:op :halt}))
+  (let [forms (parser/parse text)
+        env {:vars (variable-table forms)}]
+    (conj (vec (mapcat #(translate env %) forms))
+          {:op :halt})))
 
 (defn debug-lines
   "Instructions -> lines \"address - HEX - mnemonic\"."
@@ -141,9 +172,11 @@
     (println "Usage: lein run -m itmo-ak-lab4.translator <source.lisp> <target.bin>")))
 
 (comment
-  (translate 5)
-  (run! prn (translate '(+ 1 2)))
-  (map #(format "0x%08X" (isa/encode %)) (translate '(print-char (read-char))))
+  (translate {} 5)
+  (run! prn (translate {} '(+ 1 2)))
+  (map #(format "0x%08X" (isa/encode %)) (translate {} '(print-char (read-char))))
+  (variable-table (parser/parse "(setq i 0) (setq n (+ i 1)) (setq i 5)"))
+  (run! println (debug-lines (translate-program (slurp "examples/count.lisp"))))
   (run! prn (translate-program "(print-char 72) (print-char 105)"))
   (run! println (debug-lines (translate-program "(if (< 1 2) (print-char 89) (print-char 78))")))
   (run! println (debug-lines (translate-program "(while 1 (print-char (read-char)))"))))
