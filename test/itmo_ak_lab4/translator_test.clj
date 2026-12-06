@@ -94,3 +94,42 @@
             {:op :sw :a :t0 :b :zero :imm 0x4000}]
            (t/translate env '(setq x 7))))
     (is (thrown? clojure.lang.ExceptionInfo (t/translate env 'y)))))
+
+(deftest function-table-test
+  (is (= {'f '(a b) 'g '()}
+         (t/function-table '[(defun f (a b) (+ a b)) (print-char 1) (defun g () 0)]))))
+
+(deftest param-offset-test
+  (let [env {:params '(a b)}]
+    (is (= 12 (t/param-offset env 'a)))
+    (is (= 8 (t/param-offset env 'b)))
+    (is (nil? (t/param-offset env 'c)))))
+
+(deftest translate-call-test
+  (let [env {:functions {'f '(a b)}}]
+    (is (= [{:op :addi :a :t0 :b :zero :imm 1}
+            {:op :addi :a :sp :b :sp :imm -4}
+            {:op :sw :a :t0 :b :sp :imm 0}
+            {:op :addi :a :t0 :b :zero :imm 2}
+            {:op :addi :a :sp :b :sp :imm -4}
+            {:op :sw :a :t0 :b :sp :imm 0}
+            {:op :jal :label 'f}
+            {:op :addi :a :sp :b :sp :imm 8}]
+           (t/translate env '(f 1 2))))
+    (is (thrown? clojure.lang.ExceptionInfo (t/translate env '(f 1))))))
+
+(deftest resolve-labels-test
+  (is (= [{:op :jal :imm 1}                                 ; 0  go to 1 + 1 = 2
+          {:op :halt}                                       ; 1
+          {:op :jr :a :ra}]                                 ; 2  f
+         (t/resolve-labels [{:op :jal :label 'f}
+                            {:op :halt}
+                            {:label 'f}
+                            {:op :jr :a :ra}]))))
+
+(deftest translate-defun-program-test
+  (let [code (t/translate-program "(defun id (x) x) (print-char (id 65))")]
+    (is (= {:op :jal :imm 3} (nth code 3)))                 ; 3  go to 4 + 3 = 7 (id)
+    (is (= {:op :halt} (nth code 6)))                       ; 6  end of the main code
+    (is (= {:op :lw :a :t0 :b :fp :imm 8} (nth code 11)))   ; 11 x, after the prologue (7-10)
+    (is (= {:op :jr :a :ra} (last code)))))
