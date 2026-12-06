@@ -39,6 +39,35 @@
   (let [names (distinct (mapcat setq-names forms))]
     (zipmap names (range isa/data-start 0x10000 4))))
 
+(defn string-literals
+  "Every string that appears inside expr."
+  [expr]
+  (cond
+    (string? expr) [expr]
+    (seq? expr) (mapcat string-literals expr)
+    :else []))
+
+(defn string-table
+  "String -> its address in the data section, starting at start.
+  Each string takes 1 byte for the length plus 1 byte per character."
+  [forms start]
+  (loop [texts (distinct (mapcat string-literals forms))
+         address start
+         table {}]
+    (if (empty? texts)
+      table
+      (let [text (first texts)]
+        (when (> (count text) 255)
+          (throw (ex-info "String longer than 255 characters" {:text text})))
+        (recur (rest texts)
+               (+ address 1 (count text))
+               (assoc table text address))))))
+
+(defn pstr-bytes
+  "\"Hi\" -> [2 72 105]: the length, then the character codes."
+  [text]
+  (vec (cons (count text) (map int text))))
+
 (defn defun?
   "Is this form a function definition (defun ...)?"
   [form]
@@ -81,6 +110,15 @@
           (if offset
             {:op :sw :a :t0 :b :fp :imm offset}
             {:op :sw :a :t0 :b :zero :imm (get (:vars env) name)}))))
+
+(defn translate-binary
+  "(op x y): x waits on the stack while y is computed, the result goes to t0."
+  [env op x y]
+  (vec (concat (translate env x)
+               push-t0
+               (translate env y)
+               pop-t1
+               [{:op op :a :t0 :b :t1 :c :t0}])))
 
 (defn translate-call
   "(f a b): push the arguments, jump to f with jal, then drop the arguments.
@@ -158,15 +196,20 @@
     (symbol? expr)
     (translate-symbol env expr)
 
+    (string? expr)
+    (if (contains? (:strings env) expr)
+      [{:op :addi :a :t0 :b :zero :imm (get (:strings env) expr)}]
+      (throw (ex-info (str "Unknown string: " expr) {:expr expr})))
+
     (seq? expr)
     (let [[operator x y z] expr]
       (cond
         (contains? binary-ops operator)
-        (vec (concat (translate env x)
-                     push-t0
-                     (translate env y)
-                     pop-t1
-                     [{:op (get binary-ops operator) :a :t0 :b :t1 :c :t0}]))
+        (translate-binary env (get binary-ops operator) x y)
+
+        (= operator 'byte)
+        (conj (translate-binary env :add x y)
+              {:op :lb :a :t0 :b :t0 :imm 0})
 
         (= operator 'print-char)
         (conj (translate env x)
@@ -218,13 +261,27 @@
                           instr))
                       instructions))))
 
+(defn program-env
+  "All the tables of a program: variables, functions and strings.
+  The data section holds the variables first, then the strings."
+  [forms]
+  (let [vars (variable-table forms)]
+    {:vars vars
+     :functions (function-table forms)
+     :strings (string-table forms (+ isa/data-start (* 4 (count vars))))}))
+
+(defn data-bytes
+  "The data section: one zero word per variable, then every string as a pstr."
+  [env]
+  (vec (concat (repeat (* 4 (count (:vars env))) 0)
+               (mapcat pstr-bytes (keys (sort-by val (:strings env)))))))
+
 (defn translate-program
   "Program text -> vector of instructions.
   Layout: the main code, halt, then the functions."
   [text]
   (let [forms (parser/parse text)
-        env {:vars (variable-table forms)
-             :functions (function-table forms)}
+        env (program-env forms)
         main-code (mapcat #(translate env %) (remove defun? forms))
         functions-code (mapcat #(translate-defun env %) (filter defun? forms))]
     (resolve-labels (concat main-code [{:op :halt}] functions-code))))
@@ -239,12 +296,30 @@
                          (isa/format-instruction instr)))
                instructions))
 
+(defn data-debug-lines
+  "Data section -> lines \"address - var name\" and \"address - pstr text\"."
+  [env]
+  (concat (for [[name address] (sort-by val (:vars env))]
+            (format "%04X - var %s" address name))
+          (for [[text address] (sort-by val (:strings env))]
+            (format "%04X - pstr \"%s\" (%d bytes)" address text (inc (count text))))))
+
+(defn memory-image
+  "Bytes of the .bin file: the code from 0x0000 and, if there is data,
+  zeros up to data-start and then the data section."
+  [instructions data]
+  (let [code (mapcat (comp isa/word->bytes isa/encode) instructions)]
+    (when (> (count code) isa/data-start)
+      (throw (ex-info "Code does not fit before the data section" {:bytes (count code)})))
+    (if (empty? data)
+      code
+      (concat code (repeat (- isa/data-start (count code)) 0) data))))
+
 (defn write-binary
-  "Write the instructions as 32-bit little endian words."
-  [path instructions]
-  (let [bytes (mapcat (comp isa/word->bytes isa/encode) instructions)]
-    (with-open [out (io/output-stream path)]
-      (.write out (byte-array (map unchecked-byte bytes))))))
+  "Write the memory image to a file (32-bit words are little endian)."
+  [path instructions data]
+  (with-open [out (io/output-stream path)]
+    (.write out (byte-array (map unchecked-byte (memory-image instructions data))))))
 
 (defn debug-path
   "programa.bin -> programa.debug"
@@ -254,9 +329,12 @@
 (defn translate-file
   "Translate a source file into a binary file and a debug file."
   [source-path target-path]
-  (let [instructions (translate-program (slurp source-path))]
-    (write-binary target-path instructions)
-    (spit (debug-path target-path) (str (str/join "\n" (debug-lines instructions)) "\n"))
+  (let [text (slurp source-path)
+        env (program-env (parser/parse text))
+        instructions (translate-program text)]
+    (write-binary target-path instructions (data-bytes env))
+    (spit (debug-path target-path)
+          (str (str/join "\n" (concat (debug-lines instructions) (data-debug-lines env))) "\n"))
     instructions))
 
 (defn -main
@@ -275,6 +353,8 @@
   (map #(format "0x%08X" (isa/encode %)) (translate {} '(print-char (read-char))))
   (variable-table (parser/parse "(setq i 0) (setq n (+ i 1)) (setq i 5)"))
   (run! println (debug-lines (translate-program (slurp "examples/count.lisp"))))
+  (program-env (parser/parse (slurp "examples/hello.lisp")))
+  (data-bytes (program-env (parser/parse "(setq x \"Hi\")")))
   (run! prn (translate-program "(print-char 72) (print-char 105)"))
   (run! println (debug-lines (translate-program "(if (< 1 2) (print-char 89) (print-char 78))")))
   (run! println (debug-lines (translate-program "(while 1 (print-char (read-char)))"))))

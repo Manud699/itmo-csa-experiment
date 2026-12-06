@@ -133,3 +133,26 @@
     (is (= {:op :halt} (nth code 6)))                       ; 6  end of the main code
     (is (= {:op :lw :a :t0 :b :fp :imm 8} (nth code 11)))   ; 11 x, after the prologue (7-10)
     (is (= {:op :jr :a :ra} (last code)))))
+
+(deftest string-table-test
+  (is (= {"Hi" 0x4004 "abc" 0x4007}
+         (t/string-table '[(f "Hi") (g "abc" "Hi")] 0x4004))))
+
+(deftest pstr-bytes-test
+  (is (= [2 72 105] (t/pstr-bytes "Hi"))))
+
+(deftest data-bytes-test
+  (let [env (t/program-env '[(setq x "Hi")])]
+    (is (= {'x 0x4000} (:vars env)))
+    (is (= {"Hi" 0x4004} (:strings env)))
+    (is (= [0 0 0 0 2 72 105] (t/data-bytes env)))))
+
+(deftest translate-strings-test
+  (let [env {:strings {"Hi" 0x4004}}]
+    (is (= [{:op :addi :a :t0 :b :zero :imm 0x4004}] (t/translate env "Hi")))
+    (is (= {:op :lb :a :t0 :b :t0 :imm 0} (last (t/translate env '(byte "Hi" 1)))))))
+
+(deftest memory-image-test
+  (let [image (t/memory-image [{:op :halt}] [2 72 105])]
+    (is (= (+ isa/data-start 3) (count image)))
+    (is (= [2 72 105] (drop isa/data-start image)))))
