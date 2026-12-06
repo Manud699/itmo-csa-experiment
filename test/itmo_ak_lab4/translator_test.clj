@@ -55,3 +55,30 @@
     (is (= 12 (.length target)))
     (is (= [0x48 0x00 0x10 0x10] (take 4 (map #(bit-and % 0xFF) (.readAllBytes (io/input-stream target))))))
     (is (str/includes? (slurp (io/file dir "hi.debug")) "0008 - 00000000 - halt"))))
+
+(deftest translate-comparison-test
+  (is (= {:op :slt :a :t0 :b :t1 :c :t0} (last (t/translate '(< 1 2)))))
+  (is (= {:op :seq :a :t0 :b :t1 :c :t0} (last (t/translate '(= 1 2))))))
+
+(deftest translate-progn-test
+  (is (= (concat (t/translate '(print-char 72)) (t/translate '(print-char 105)))
+         (t/translate '(progn (print-char 72) (print-char 105)))))
+  (is (= [{:op :addi :a :t0 :b :zero :imm 0}] (t/translate '(progn)))))
+
+(deftest translate-if-test
+  (is (= [{:op :addi :a :t0 :b :zero :imm 1}                ; 0  condition
+          {:op :beq :a :t0 :b :zero :imm 3}                 ; 1  if 0, go to 2 + 3 = 5
+          {:op :addi :a :t0 :b :zero :imm 89}               ; 2  then
+          {:op :sb :a :t0 :b :zero :imm isa/output-port}    ; 3
+          {:op :jmp :imm 2}                                 ; 4  go to 5 + 2 = 7 (end)
+          {:op :addi :a :t0 :b :zero :imm 78}               ; 5  else
+          {:op :sb :a :t0 :b :zero :imm isa/output-port}]   ; 6
+         (t/translate '(if 1 (print-char 89) (print-char 78))))))
+
+(deftest translate-while-test
+  (is (= [{:op :addi :a :t0 :b :zero :imm 1}                ; 0  condition
+          {:op :beq :a :t0 :b :zero :imm 3}                 ; 1  if 0, go to 2 + 3 = 5 (end)
+          {:op :lb :a :t0 :b :zero :imm isa/input-port}     ; 2  body
+          {:op :sb :a :t0 :b :zero :imm isa/output-port}    ; 3
+          {:op :jmp :imm -5}]                               ; 4  go to 5 - 5 = 0 (condition)
+         (t/translate '(while 1 (print-char (read-char)))))))
