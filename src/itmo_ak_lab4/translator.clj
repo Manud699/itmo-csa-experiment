@@ -266,7 +266,7 @@
     (vec (map-indexed (fn [index instr]
                         (if (:label instr)
                           (with-meta {:op :jal :imm (- (get labels (:label instr)) (inc index))}
-                                     (meta instr))
+                            (meta instr))
                           instr))
                       instructions))))
 
