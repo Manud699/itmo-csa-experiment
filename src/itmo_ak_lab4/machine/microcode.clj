@@ -87,7 +87,7 @@
               :wr-br   true}
              {:next :fetch})
 
-   ;; 12: LUI  reg[a] <- 0 + (imm << 16)  (MUX_A gives 0: sel-a is off)
+   ;; 12: LUI  reg[a] <- 0 + (imm << 16)
    (make-row {:sel-ext :upper
               :sel-b   :ext
               :alu-op  :add
@@ -106,7 +106,7 @@
               :wr-br   true}
              {:next :fetch})
 
-   ;; 14: LW step 1: compute the address; IN 0xFF00 -> row 17, otherwise -> 15
+   ;; 14: LW step 1: compute the address; if IN 0xFF00: mPC <- 17, else mPC <- 15
    (make-row {:sel-a    :br1
               :sel-ext  :sign
               :sel-b    :ext
@@ -128,7 +128,7 @@
              {:next :fetch})
 
    ;; 16: LB  read a byte from RAM "blindly" into reg[a].
-   ;;     Not IN 0xFF00 -> fetch (row 0). IN 0xFF00 -> row 17 overwrites reg[a].
+   ;;     if not IN 0xFF00: mPC <- 0 (fetch); else mPC <- 17 (overwrites reg[a]).
    (make-row {:sel-a    :br1
               :sel-ext  :sign
               :sel-b    :ext
@@ -148,7 +148,7 @@
               :wr-br    true}
              {:next :fetch})
 
-   ;; 18: SW step 1: check the address before writing; OUT 0xFF04 -> row 22
+   ;; 18: SW step 1: check the address before writing; if OUT 0xFF04: mPC <- 22, else mPC <- 19
    (make-row {:sel-a    :br1
               :sel-ext  :sign
               :sel-b    :ext
@@ -166,7 +166,7 @@
               :wr       :word}
              {:next :fetch})
 
-   ;; 20: SB step 1: check the address before writing; OUT 0xFF04 -> row 22.
+   ;; 20: SB step 1: check the address before writing; if OUT 0xFF04: mPC <- 22, else mPC <- 21.
    ;;     Writing RAM "blindly" (like lb) is not possible: it would change memory.
    (make-row {:sel-a    :br1
               :sel-ext  :sign
@@ -190,7 +190,7 @@
               :wr-out true}
              {:next :fetch})
 
-   ;; 23: BEQ  ALU = reg[b] - reg[a]. z = 0 (not equal) -> fetch; z = 1 -> row 24 (jump)
+   ;; 23: BEQ  ALU = reg[b] - reg[a]. if z = 0 (not equal): mPC <- 0 (fetch); else mPC <- 24 (jump)
    (make-row {:sel-ra :a
               :sel-a  :br1
               :sel-b  :br2
@@ -206,7 +206,7 @@
               :latch-pc true}
              {:next :fetch})
 
-   ;; 25: BNE  same compare as BEQ with inv off. z = 1 (equal) -> fetch; z = 0 -> row 26
+   ;; 25: BNE  same compare as BEQ with inv off. if z = 1 (equal): mPC <- 0 (fetch); else mPC <- 26
    (make-row {:sel-ra :a
               :sel-a  :br1
               :sel-b  :br2
