@@ -102,7 +102,14 @@
 (defn format-instruction
   "Instruction map -> assembly text, e.g. \"add t0, t1, t2\"."
   [{:keys [op a b c imm]}]
-  (let [args (remove nil? [a b c imm])]
+  (let [signed-imm (when (some? imm) (to-signed-16 (bit-and imm 0xFFFF)))
+        args (case op
+               (:halt :nop) []
+               (:jmp :jal)  [signed-imm]
+               :jr          [a]
+               :lui         [a (bit-and imm 0xFFFF)]
+               :ori         [a b (bit-and imm 0xFFFF)]
+               (remove nil? [a b c signed-imm]))]
     (if (empty? args)
       (name op)
       (str (name op) " " (str/join ", " (map #(if (keyword? %) (name %) %) args))))))
