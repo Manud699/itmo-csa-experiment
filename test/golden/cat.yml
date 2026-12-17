@@ -1,0 +1,117 @@
+in_source: |
+  (while 1
+    (print-char (read-char)))
+in_stdin: |
+  Hi!
+out_code: |
+  0000 - 10100001 - addi t0, zero, 1  ; 1
+  0004 - 20100003 - beq t0, zero, 3  ; (while 1 ...)
+  0008 - 1510FF00 - lb t0, zero, -256  ; (print-char (read-char))
+  000C - 1610FF04 - sb t0, zero, -252  ; (print-char (read-char))
+  0010 - 2200FFFB - jmp -5  ; (while 1 ...)
+  0014 - 00000000 - halt
+out_stdout: |
+  Hi!
+out_journal: |
+  0000: addi t0, zero, 1  ; 1
+    PC:0004 TICK:    1 mPC: 0 fetch     t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0004 TICK:    2 mPC:11 addi      t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0004: beq t0, zero, 3  ; (while 1 ...)
+    PC:0008 TICK:    3 mPC: 0 fetch     t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0008 TICK:    4 mPC:23 beq       t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0008: lb t0, zero, -256  ; (print-char (read-char))
+    PC:000C TICK:    5 mPC: 0 fetch     t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:    6 mPC:16 lb        t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:    7 mPC:17 read-in   t0:00000048 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  t0 <- IN 'H'
+
+  000C: sb t0, zero, -252
+    PC:0010 TICK:    8 mPC: 0 fetch     t0:00000048 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0010 TICK:    9 mPC:20 sb check  t0:00000048 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0010 TICK:   10 mPC:22 write-out t0:00000048 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  OUT <- 'H'
+
+  0010: jmp -5  ; (while 1 ...)
+    PC:0014 TICK:   11 mPC: 0 fetch     t0:00000048 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0000 TICK:   12 mPC:24 jmp       t0:00000048 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0000: addi t0, zero, 1  ; 1
+    PC:0004 TICK:   13 mPC: 0 fetch     t0:00000048 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0004 TICK:   14 mPC:11 addi      t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0004: beq t0, zero, 3  ; (while 1 ...)
+    PC:0008 TICK:   15 mPC: 0 fetch     t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0008 TICK:   16 mPC:23 beq       t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0008: lb t0, zero, -256  ; (print-char (read-char))
+    PC:000C TICK:   17 mPC: 0 fetch     t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:   18 mPC:16 lb        t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:   19 mPC:17 read-in   t0:00000069 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  t0 <- IN 'i'
+
+  000C: sb t0, zero, -252
+    PC:0010 TICK:   20 mPC: 0 fetch     t0:00000069 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0010 TICK:   21 mPC:20 sb check  t0:00000069 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0010 TICK:   22 mPC:22 write-out t0:00000069 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  OUT <- 'i'
+
+  0010: jmp -5  ; (while 1 ...)
+    PC:0014 TICK:   23 mPC: 0 fetch     t0:00000069 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0000 TICK:   24 mPC:24 jmp       t0:00000069 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0000: addi t0, zero, 1  ; 1
+    PC:0004 TICK:   25 mPC: 0 fetch     t0:00000069 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0004 TICK:   26 mPC:11 addi      t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0004: beq t0, zero, 3  ; (while 1 ...)
+    PC:0008 TICK:   27 mPC: 0 fetch     t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0008 TICK:   28 mPC:23 beq       t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0008: lb t0, zero, -256  ; (print-char (read-char))
+    PC:000C TICK:   29 mPC: 0 fetch     t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:   30 mPC:16 lb        t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:   31 mPC:17 read-in   t0:00000021 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  t0 <- IN '!'
+
+  000C: sb t0, zero, -252
+    PC:0010 TICK:   32 mPC: 0 fetch     t0:00000021 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0010 TICK:   33 mPC:20 sb check  t0:00000021 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0010 TICK:   34 mPC:22 write-out t0:00000021 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  OUT <- '!'
+
+  0010: jmp -5  ; (while 1 ...)
+    PC:0014 TICK:   35 mPC: 0 fetch     t0:00000021 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0000 TICK:   36 mPC:24 jmp       t0:00000021 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0000: addi t0, zero, 1  ; 1
+    PC:0004 TICK:   37 mPC: 0 fetch     t0:00000021 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0004 TICK:   38 mPC:11 addi      t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0004: beq t0, zero, 3  ; (while 1 ...)
+    PC:0008 TICK:   39 mPC: 0 fetch     t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0008 TICK:   40 mPC:23 beq       t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0008: lb t0, zero, -256  ; (print-char (read-char))
+    PC:000C TICK:   41 mPC: 0 fetch     t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:   42 mPC:16 lb        t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:   43 mPC:17 read-in   t0:0000000A t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  t0 <- IN '\n'
+
+  000C: sb t0, zero, -252
+    PC:0010 TICK:   44 mPC: 0 fetch     t0:0000000A t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0010 TICK:   45 mPC:20 sb check  t0:0000000A t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0010 TICK:   46 mPC:22 write-out t0:0000000A t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  OUT <- '\n'
+
+  0010: jmp -5  ; (while 1 ...)
+    PC:0014 TICK:   47 mPC: 0 fetch     t0:0000000A t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0000 TICK:   48 mPC:24 jmp       t0:0000000A t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0000: addi t0, zero, 1  ; 1
+    PC:0004 TICK:   49 mPC: 0 fetch     t0:0000000A t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0004 TICK:   50 mPC:11 addi      t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0004: beq t0, zero, 3  ; (while 1 ...)
+    PC:0008 TICK:   51 mPC: 0 fetch     t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0008 TICK:   52 mPC:23 beq       t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0008: lb t0, zero, -256  ; (print-char (read-char))
+    PC:000C TICK:   53 mPC: 0 fetch     t0:00000001 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:   54 mPC:16 lb        t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:   55 mPC:17 read-in   t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  IN EOF
+
+  output: "Hi!\n"  ticks: 55  instructions: 23  stop: input-empty
