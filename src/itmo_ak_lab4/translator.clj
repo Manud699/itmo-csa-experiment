@@ -25,6 +25,11 @@
 
 (declare translate)
 
+(defn tag-source
+  "Attach a :source metadata note to each instruction (does not affect =)."
+  [src instrs]
+  (mapv (fn [instr] (vary-meta instr assoc :source src)) instrs))
+
 (defn setq-names
   "Every name that appears as (setq name ...) inside expr."
   [expr]
@@ -150,9 +155,9 @@
   "(defun f (a b) body): a label, the prologue, the body and the epilogue."
   [env [_ name params body]]
   (vec (concat [{:label name}]
-               prologue
+               (tag-source (str "(defun " name " " (pr-str params) ")") prologue)
                (translate (assoc env :params params) body)
-               epilogue)))
+               (tag-source (str "(return " name ")") epilogue))))
 
 (defn translate-progn
   "(progn e1 e2 ...): run each expression in order. The last value stays in t0."
@@ -167,77 +172,80 @@
   [env c a b]
   (let [cond-code (translate env c)
         then-code (translate env a)
-        else-code (translate env b)]
+        else-code (translate env b)
+        tag       (str "(if " (pr-str c) " ...)")]
     (vec (concat cond-code
-                 [{:op :beq :a :t0 :b :zero :imm (inc (count then-code))}]
+                 (tag-source tag [{:op :beq :a :t0 :b :zero :imm (inc (count then-code))}])
                  then-code
-                 [{:op :jmp :imm (count else-code)}]
+                 (tag-source tag [{:op :jmp :imm (count else-code)}])
                  else-code))))
 
 (defn translate-while
   "(while c body): repeat body while c is not 0. Always returns 0."
   [env c body]
   (let [cond-code (translate env c)
-        body-code (translate env body)]
+        body-code (translate env body)
+        tag       (str "(while " (pr-str c) " ...)")]
     (vec (concat cond-code
-                 [{:op :beq :a :t0 :b :zero :imm (inc (count body-code))}]
+                 (tag-source tag [{:op :beq :a :t0 :b :zero :imm (inc (count body-code))}])
                  body-code
-                 [{:op :jmp :imm (- (+ (count cond-code) (count body-code) 2))}]))))
+                 (tag-source tag [{:op :jmp :imm (- (+ (count cond-code) (count body-code) 2))}])))))
 
 (defn translate
   "Expression -> vector of instructions. The result is left in t0.
   env holds the tables of the program: :vars, :functions and the
   :params of the function being translated."
   [env expr]
-  (cond
-    (number? expr)
-    [{:op :addi :a :t0 :b :zero :imm expr}]
+  (let [src (pr-str expr)]
+    (cond
+      (number? expr)
+      (tag-source src [{:op :addi :a :t0 :b :zero :imm expr}])
 
-    (symbol? expr)
-    (translate-symbol env expr)
+      (symbol? expr)
+      (tag-source src (translate-symbol env expr))
 
-    (string? expr)
-    (if (contains? (:strings env) expr)
-      [{:op :addi :a :t0 :b :zero :imm (get (:strings env) expr)}]
-      (throw (ex-info (str "Unknown string: " expr) {:expr expr})))
+      (string? expr)
+      (if (contains? (:strings env) expr)
+        (tag-source src [{:op :addi :a :t0 :b :zero :imm (get (:strings env) expr)}])
+        (throw (ex-info (str "Unknown string: " expr) {:expr expr})))
 
-    (seq? expr)
-    (let [[operator x y z] expr]
-      (cond
-        (contains? binary-ops operator)
-        (translate-binary env (get binary-ops operator) x y)
+      (seq? expr)
+      (let [[operator x y z] expr]
+        (cond
+          (contains? binary-ops operator)
+          (tag-source src (translate-binary env (get binary-ops operator) x y))
 
-        (= operator 'byte)
-        (conj (translate-binary env :add x y)
-              {:op :lb :a :t0 :b :t0 :imm 0})
+          (= operator 'byte)
+          (tag-source src (conj (translate-binary env :add x y)
+                                {:op :lb :a :t0 :b :t0 :imm 0}))
 
-        (= operator 'print-char)
-        (conj (translate env x)
-              {:op :sb :a :t0 :b :zero :imm isa/output-port})
+          (= operator 'print-char)
+          (tag-source src (conj (translate env x)
+                                {:op :sb :a :t0 :b :zero :imm isa/output-port}))
 
-        (= operator 'read-char)
-        [{:op :lb :a :t0 :b :zero :imm isa/input-port}]
+          (= operator 'read-char)
+          (tag-source src [{:op :lb :a :t0 :b :zero :imm isa/input-port}])
 
-        (= operator 'progn)
-        (translate-progn env (rest expr))
+          (= operator 'progn)
+          (translate-progn env (rest expr))
 
-        (= operator 'if)
-        (translate-if env x y z)
+          (= operator 'if)
+          (translate-if env x y z)
 
-        (= operator 'while)
-        (translate-while env x y)
+          (= operator 'while)
+          (translate-while env x y)
 
-        (= operator 'setq)
-        (translate-setq env x y)
+          (= operator 'setq)
+          (tag-source src (translate-setq env x y))
 
-        (contains? (:functions env) operator)
-        (translate-call env operator (rest expr))
+          (contains? (:functions env) operator)
+          (tag-source src (translate-call env operator (rest expr)))
 
-        :else
-        (throw (ex-info (str "Unknown form: " operator) {:expr expr}))))
+          :else
+          (throw (ex-info (str "Unknown form: " operator) {:expr expr}))))
 
-    :else
-    (throw (ex-info (str "Cannot translate: " expr) {:expr expr}))))
+      :else
+      (throw (ex-info (str "Cannot translate: " expr) {:expr expr})))))
 
 (defn label-positions
   "First pass: label -> index of the instruction that follows it."
@@ -257,7 +265,8 @@
         instructions (filter :op code)]
     (vec (map-indexed (fn [index instr]
                         (if (:label instr)
-                          {:op :jal :imm (- (get labels (:label instr)) (inc index))}
+                          (with-meta {:op :jal :imm (- (get labels (:label instr)) (inc index))}
+                                     (meta instr))
                           instr))
                       instructions))))
 
@@ -287,13 +296,17 @@
     (resolve-labels (concat main-code [{:op :halt}] functions-code))))
 
 (defn debug-lines
-  "Instructions -> lines \"address - HEX - mnemonic\"."
+  "Instructions -> lines \"address - HEX - mnemonic  ; source\"."
   [instructions]
   (map-indexed (fn [index instr]
-                 (format "%04X - %08X - %s"
-                         (+ isa/code-start (* 4 index))
-                         (isa/encode instr)
-                         (isa/format-instruction instr)))
+                 (let [base   (format "%04X - %08X - %s"
+                                      (+ isa/code-start (* 4 index))
+                                      (isa/encode instr)
+                                      (isa/format-instruction instr))
+                       source (:source (meta instr))]
+                   (if source
+                     (str base "  ; " source)
+                     base)))
                instructions))
 
 (defn data-debug-lines

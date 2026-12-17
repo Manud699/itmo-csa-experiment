@@ -41,8 +41,8 @@
     (is (= [0x00 0x30 0x12 0x02] (isa/word->bytes 0x02123000)))))
 
 (deftest debug-lines-test
-  (is (= ["0000 - 10100048 - addi t0, zero, 72"
-          "0004 - 1610FF04 - sb t0, zero, 65284"
+  (is (= ["0000 - 10100048 - addi t0, zero, 72  ; (print-char 72)"
+          "0004 - 1610FF04 - sb t0, zero, -252  ; (print-char 72)"
           "0008 - 00000000 - halt"]
          (t/debug-lines (t/translate-program "(print-char 72)")))))
 
