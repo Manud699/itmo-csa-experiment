@@ -13,17 +13,31 @@
 
 (def golden-dir "test/golden")
 
-;; A whole journal is too big for a golden file (hello: 2000 lines),
-;; so it keeps the first and the last lines.
-(def journal-head 150)
+;; A whole journal is too big for a golden file (hello: 2000 lines).
+;; It keeps the first and the last lines; in the middle, only the ticks
+;; with input or output, so every IN and OUT of the program is still there.
+(def journal-head 100)
 (def journal-tail 20)
 
+(defn io-line?
+  "Does this journal line read IN or write OUT?"
+  [line]
+  (or (str/includes? line "OUT <-")
+      (str/includes? line "<- IN")
+      (str/includes? line "IN EOF")))
+
 (defn short-journal
-  "First journal-head lines, \"...\" and the last journal-tail lines."
+  "First journal-head lines, the I/O lines of the middle and the last
+  journal-tail lines. \"...\" marks where lines were left out."
   [lines]
   (if (<= (count lines) (+ journal-head journal-tail))
     lines
-    (concat (take journal-head lines) ["..."] (take-last journal-tail lines))))
+    (let [middle (drop journal-head (drop-last journal-tail lines))]
+      (concat (take journal-head lines)
+              ["..."]
+              (filter io-line? middle)
+              ["..."]
+              (take-last journal-tail lines)))))
 
 (defn run-golden
   "Translate in_source, run it with in_stdin and return what came out."
