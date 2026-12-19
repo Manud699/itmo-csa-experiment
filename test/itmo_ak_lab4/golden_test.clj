@@ -13,9 +13,6 @@
 
 (def golden-dir "test/golden")
 
-;; A whole journal is too big for a golden file (hello: 2000 lines).
-;; It keeps the first and the last lines; in the middle, only the ticks
-;; with input or output, so every IN and OUT of the program is still there.
 (def journal-head 100)
 (def journal-tail 20)
 
