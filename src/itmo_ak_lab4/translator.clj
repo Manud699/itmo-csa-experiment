@@ -11,7 +11,8 @@
    '/ :div
    'mod :mod
    '= :seq
-   '< :slt})
+   '< :slt
+   '<u :sltu})
 
 (def push-t0
   "Save t0 on the stack."
@@ -218,6 +219,13 @@
           (= operator 'byte)
           (tag-source src (conj (translate-binary env :add x y)
                                 {:op :lb :a :t0 :b :t0 :imm 0}))
+
+          (= operator 'set-byte)
+          (tag-source src (vec (concat (translate-binary env :add x y)
+                                       push-t0
+                                       (translate env z)
+                                       pop-t1
+                                       [{:op :sb :a :t0 :b :t1 :imm 0}])))
 
           (= operator 'print-char)
           (tag-source src (conj (translate env x)

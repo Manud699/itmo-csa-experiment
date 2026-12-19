@@ -1,0 +1,205 @@
+in_source: |
+  (setq x 5)
+  (print-char (if (< x 10) 89 78))
+  (setq y (if x 49 48))
+  (print-char y)
+  (setq w (while (< x 7) (setq x (+ x 1))))
+  (print-char (+ w 48))
+  (print-char (setq z 10))
+  (print-char (+ (progn (setq x 2) x) 48))
+in_stdin: ""
+out_code: |
+  0000 - 10100005 - addi t0, zero, 5  ; (setq x 5)
+  0004 - 14104000 - sw t0, zero, 16384  ; (setq x 5)
+  0008 - 13104000 - lw t0, zero, 16384  ; (print-char (if (< x 10) 89 78))
+  000C - 10EEFFFC - addi sp, sp, -4  ; (print-char (if (< x 10) 89 78))
+  0010 - 141E0000 - sw t0, sp, 0  ; (print-char (if (< x 10) 89 78))
+  0014 - 1010000A - addi t0, zero, 10  ; (print-char (if (< x 10) 89 78))
+  0018 - 132E0000 - lw t1, sp, 0  ; (print-char (if (< x 10) 89 78))
+  001C - 10EE0004 - addi sp, sp, 4  ; (print-char (if (< x 10) 89 78))
+  0020 - 07121000 - slt t0, t1, t0  ; (print-char (if (< x 10) 89 78))
+  0024 - 20100002 - beq t0, zero, 2  ; (print-char (if (< x 10) 89 78))
+  0028 - 10100059 - addi t0, zero, 89  ; (print-char (if (< x 10) 89 78))
+  002C - 22000001 - jmp 1  ; (print-char (if (< x 10) 89 78))
+  0030 - 1010004E - addi t0, zero, 78  ; (print-char (if (< x 10) 89 78))
+  0034 - 1610FF04 - sb t0, zero, -252  ; (print-char (if (< x 10) 89 78))
+  0038 - 13104000 - lw t0, zero, 16384  ; (setq y (if x 49 48))
+  003C - 20100002 - beq t0, zero, 2  ; (setq y (if x 49 48))
+  0040 - 10100031 - addi t0, zero, 49  ; (setq y (if x 49 48))
+  0044 - 22000001 - jmp 1  ; (setq y (if x 49 48))
+  0048 - 10100030 - addi t0, zero, 48  ; (setq y (if x 49 48))
+  004C - 14104004 - sw t0, zero, 16388  ; (setq y (if x 49 48))
+  0050 - 13104004 - lw t0, zero, 16388  ; (print-char y)
+  0054 - 1610FF04 - sb t0, zero, -252  ; (print-char y)
+  0058 - 13104000 - lw t0, zero, 16384  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  005C - 10EEFFFC - addi sp, sp, -4  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0060 - 141E0000 - sw t0, sp, 0  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0064 - 10100007 - addi t0, zero, 7  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0068 - 132E0000 - lw t1, sp, 0  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  006C - 10EE0004 - addi sp, sp, 4  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0070 - 07121000 - slt t0, t1, t0  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0074 - 20100009 - beq t0, zero, 9  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0078 - 13104000 - lw t0, zero, 16384  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  007C - 10EEFFFC - addi sp, sp, -4  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0080 - 141E0000 - sw t0, sp, 0  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0084 - 10100001 - addi t0, zero, 1  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0088 - 132E0000 - lw t1, sp, 0  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  008C - 10EE0004 - addi sp, sp, 4  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0090 - 02121000 - add t0, t1, t0  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0094 - 14104000 - sw t0, zero, 16384  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  0098 - 2200FFEF - jmp -17  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  009C - 14104008 - sw t0, zero, 16392  ; (setq w (while (< x 7) (setq x (+ x 1))))
+  00A0 - 13104008 - lw t0, zero, 16392  ; (print-char (+ w 48))
+  00A4 - 10EEFFFC - addi sp, sp, -4  ; (print-char (+ w 48))
+  00A8 - 141E0000 - sw t0, sp, 0  ; (print-char (+ w 48))
+  00AC - 10100030 - addi t0, zero, 48  ; (print-char (+ w 48))
+  00B0 - 132E0000 - lw t1, sp, 0  ; (print-char (+ w 48))
+  00B4 - 10EE0004 - addi sp, sp, 4  ; (print-char (+ w 48))
+  00B8 - 02121000 - add t0, t1, t0  ; (print-char (+ w 48))
+  00BC - 1610FF04 - sb t0, zero, -252  ; (print-char (+ w 48))
+  00C0 - 1010000A - addi t0, zero, 10  ; (print-char (setq z 10))
+  00C4 - 1410400C - sw t0, zero, 16396  ; (print-char (setq z 10))
+  00C8 - 1610FF04 - sb t0, zero, -252  ; (print-char (setq z 10))
+  00CC - 10100002 - addi t0, zero, 2  ; (print-char (+ (progn (setq x 2) x) 48))
+  00D0 - 14104000 - sw t0, zero, 16384  ; (print-char (+ (progn (setq x 2) x) 48))
+  00D4 - 13104000 - lw t0, zero, 16384  ; (print-char (+ (progn (setq x 2) x) 48))
+  00D8 - 10EEFFFC - addi sp, sp, -4  ; (print-char (+ (progn (setq x 2) x) 48))
+  00DC - 141E0000 - sw t0, sp, 0  ; (print-char (+ (progn (setq x 2) x) 48))
+  00E0 - 10100030 - addi t0, zero, 48  ; (print-char (+ (progn (setq x 2) x) 48))
+  00E4 - 132E0000 - lw t1, sp, 0  ; (print-char (+ (progn (setq x 2) x) 48))
+  00E8 - 10EE0004 - addi sp, sp, 4  ; (print-char (+ (progn (setq x 2) x) 48))
+  00EC - 02121000 - add t0, t1, t0  ; (print-char (+ (progn (setq x 2) x) 48))
+  00F0 - 1610FF04 - sb t0, zero, -252  ; (print-char (+ (progn (setq x 2) x) 48))
+  00F4 - 00000000 - halt
+  4000 - var x
+  4004 - var y
+  4008 - var w
+  400C - var z
+out_stdout: |-
+  Y10
+  2
+out_journal: |
+  0000: addi t0, zero, 5  ; (setq x 5)
+    PC:0004 TICK:    1 mPC: 0 fetch     t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0004 TICK:    2 mPC:11 addi      t0:00000005 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+
+  0004: sw t0, zero, 16384
+    PC:0008 TICK:    3 mPC: 0 fetch     t0:00000005 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0008 TICK:    4 mPC:18 sw check  t0:00000005 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0008 TICK:    5 mPC:19 sw mem    t0:00000005 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  MEM[4000] <- 00000005
+
+  0008: lw t0, zero, 16384  ; (print-char (if (< x 10) 89 78))
+    PC:000C TICK:    6 mPC: 0 fetch     t0:00000005 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:    7 mPC:14 lw check  t0:00000005 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:000C TICK:    8 mPC:15 lw mem    t0:00000005 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  t0 <- MEM[4000] 00000005
+
+  000C: addi sp, sp, -4
+    PC:0010 TICK:    9 mPC: 0 fetch     t0:00000005 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0010 TICK:   10 mPC:11 addi      t0:00000005 t1:00000000 fp:00000000 sp:0000FDFC ra:00000000
+
+  0010: sw t0, sp, 0
+    PC:0014 TICK:   11 mPC: 0 fetch     t0:00000005 t1:00000000 fp:00000000 sp:0000FDFC ra:00000000
+    PC:0014 TICK:   12 mPC:18 sw check  t0:00000005 t1:00000000 fp:00000000 sp:0000FDFC ra:00000000
+    PC:0014 TICK:   13 mPC:19 sw mem    t0:00000005 t1:00000000 fp:00000000 sp:0000FDFC ra:00000000  MEM[FDFC] <- 00000005
+
+  0014: addi t0, zero, 10
+    PC:0018 TICK:   14 mPC: 0 fetch     t0:00000005 t1:00000000 fp:00000000 sp:0000FDFC ra:00000000
+    PC:0018 TICK:   15 mPC:11 addi      t0:0000000A t1:00000000 fp:00000000 sp:0000FDFC ra:00000000
+
+  0018: lw t1, sp, 0
+    PC:001C TICK:   16 mPC: 0 fetch     t0:0000000A t1:00000000 fp:00000000 sp:0000FDFC ra:00000000
+    PC:001C TICK:   17 mPC:14 lw check  t0:0000000A t1:00000000 fp:00000000 sp:0000FDFC ra:00000000
+    PC:001C TICK:   18 mPC:15 lw mem    t0:0000000A t1:00000005 fp:00000000 sp:0000FDFC ra:00000000  t1 <- MEM[FDFC] 00000005
+
+  001C: addi sp, sp, 4
+    PC:0020 TICK:   19 mPC: 0 fetch     t0:0000000A t1:00000005 fp:00000000 sp:0000FDFC ra:00000000
+    PC:0020 TICK:   20 mPC:11 addi      t0:0000000A t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+
+  0020: slt t0, t1, t0
+    PC:0024 TICK:   21 mPC: 0 fetch     t0:0000000A t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0024 TICK:   22 mPC: 8 slt       t0:00000001 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+
+  0024: beq t0, zero, 2
+    PC:0028 TICK:   23 mPC: 0 fetch     t0:00000001 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0028 TICK:   24 mPC:23 beq       t0:00000001 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+
+  0028: addi t0, zero, 89
+    PC:002C TICK:   25 mPC: 0 fetch     t0:00000001 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:002C TICK:   26 mPC:11 addi      t0:00000059 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+
+  002C: jmp 1
+    PC:0030 TICK:   27 mPC: 0 fetch     t0:00000059 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0034 TICK:   28 mPC:24 jmp       t0:00000059 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+
+  0034: sb t0, zero, -252
+    PC:0038 TICK:   29 mPC: 0 fetch     t0:00000059 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0038 TICK:   30 mPC:20 sb check  t0:00000059 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0038 TICK:   31 mPC:22 write-out t0:00000059 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000  OUT <- 'Y'
+
+  0038: lw t0, zero, 16384  ; (setq y (if x 49 48))
+    PC:003C TICK:   32 mPC: 0 fetch     t0:00000059 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:003C TICK:   33 mPC:14 lw check  t0:00000059 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:003C TICK:   34 mPC:15 lw mem    t0:00000005 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000  t0 <- MEM[4000] 00000005
+
+  003C: beq t0, zero, 2
+    PC:0040 TICK:   35 mPC: 0 fetch     t0:00000005 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0040 TICK:   36 mPC:23 beq       t0:00000005 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+
+  0040: addi t0, zero, 49
+    PC:0044 TICK:   37 mPC: 0 fetch     t0:00000005 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0044 TICK:   38 mPC:11 addi      t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+
+  0044: jmp 1
+    PC:0048 TICK:   39 mPC: 0 fetch     t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:004C TICK:   40 mPC:24 jmp       t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+
+  004C: sw t0, zero, 16388
+    PC:0050 TICK:   41 mPC: 0 fetch     t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0050 TICK:   42 mPC:18 sw check  t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0050 TICK:   43 mPC:19 sw mem    t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000  MEM[4004] <- 00000031
+
+  0050: lw t0, zero, 16388  ; (print-char y)
+    PC:0054 TICK:   44 mPC: 0 fetch     t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0054 TICK:   45 mPC:14 lw check  t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0054 TICK:   46 mPC:15 lw mem    t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000  t0 <- MEM[4004] 00000031
+
+  0054: sb t0, zero, -252
+    PC:0058 TICK:   47 mPC: 0 fetch     t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0058 TICK:   48 mPC:20 sb check  t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0058 TICK:   49 mPC:22 write-out t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000  OUT <- '1'
+
+  0058: lw t0, zero, 16384  ; (setq w (while (< x 7) (setq x (+ x 1))))
+    PC:005C TICK:   50 mPC: 0 fetch     t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:005C TICK:   51 mPC:14 lw check  t0:00000031 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:005C TICK:   52 mPC:15 lw mem    t0:00000005 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000  t0 <- MEM[4000] 00000005
+
+  005C: addi sp, sp, -4
+    PC:0060 TICK:   53 mPC: 0 fetch     t0:00000005 t1:00000005 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0060 TICK:   54 mPC:11 addi      t0:00000005 t1:00000005 fp:00000000 sp:0000FDFC ra:00000000
+
+  0060: sw t0, sp, 0
+    PC:0064 TICK:   55 mPC: 0 fetch     t0:00000005 t1:00000005 fp:00000000 sp:0000FDFC ra:00000000
+  ...
+    PC:00C0 TICK:  174 mPC:22 write-out t0:00000030 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  OUT <- '0'
+    PC:00CC TICK:  182 mPC:22 write-out t0:0000000A t1:00000000 fp:00000000 sp:0000FE00 ra:00000000  OUT <- '\n'
+  ...
+    PC:00E8 TICK:  200 mPC:15 lw mem    t0:00000030 t1:00000002 fp:00000000 sp:0000FDFC ra:00000000  t1 <- MEM[FDFC] 00000002
+
+  00E8: addi sp, sp, 4
+    PC:00EC TICK:  201 mPC: 0 fetch     t0:00000030 t1:00000002 fp:00000000 sp:0000FDFC ra:00000000
+    PC:00EC TICK:  202 mPC:11 addi      t0:00000030 t1:00000002 fp:00000000 sp:0000FE00 ra:00000000
+
+  00EC: add t0, t1, t0
+    PC:00F0 TICK:  203 mPC: 0 fetch     t0:00000030 t1:00000002 fp:00000000 sp:0000FE00 ra:00000000
+    PC:00F0 TICK:  204 mPC: 3 add       t0:00000032 t1:00000002 fp:00000000 sp:0000FE00 ra:00000000
+
+  00F0: sb t0, zero, -252
+    PC:00F4 TICK:  205 mPC: 0 fetch     t0:00000032 t1:00000002 fp:00000000 sp:0000FE00 ra:00000000
+    PC:00F4 TICK:  206 mPC:20 sb check  t0:00000032 t1:00000002 fp:00000000 sp:0000FE00 ra:00000000
+    PC:00F4 TICK:  207 mPC:22 write-out t0:00000032 t1:00000002 fp:00000000 sp:0000FE00 ra:00000000  OUT <- '2'
+
+  00F4: halt
+    PC:00F8 TICK:  208 mPC: 0 fetch     t0:00000032 t1:00000002 fp:00000000 sp:0000FE00 ra:00000000
+    PC:00F8 TICK:  209 mPC: 1 halt      t0:00000032 t1:00000002 fp:00000000 sp:0000FE00 ra:00000000
+
+  output: "Y10\n2"  ticks: 209  instructions: 85  stop: halt
