@@ -1,0 +1,8 @@
+(setq x 5)
+(print-char (if (< x 10) 89 78))
+(setq y (if x 49 48))
+(print-char y)
+(setq w (while (< x 7) (setq x (+ x 1))))
+(print-char (+ w 48))
+(print-char (setq z 10))
+(print-char (+ (progn (setq x 2) x) 48))
