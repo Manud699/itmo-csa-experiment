@@ -1,0 +1,594 @@
+in_source: |
+  (defun hex-val (c)
+    (if (< c 58)
+        (- c 48)
+        (if (< c 97)
+            (- c 55)
+            (- c 87))))
+
+  (defun read-hex32 ()
+    (progn
+      (setq ch (read-char))
+      (while (< ch 48)
+        (setq ch (read-char)))
+      (setq val (hex-val ch))
+      (setq i 1)
+      (while (< i 8)
+        (progn
+          (setq val (+ (* val 16) (hex-val (read-char))))
+          (setq i (+ i 1))))
+      val))
+
+  (defun print-hex-digit (d)
+    (if (< d 10)
+        (print-char (+ 48 d))
+        (print-char (+ 55 d))))
+
+  (defun print-hex-n (val digits)
+    (if (= digits 1)
+        (print-hex-digit (mod val 16))
+        (progn
+          (print-hex-n (/ val 16) (- digits 1))
+          (print-hex-digit (mod val 16)))))
+
+  (defun print-hex32 (n)
+    (progn
+      (setq base28 (* 16384 16384))
+      (setq bit31 (* 8 base28))
+      (if (< n 0)
+          (progn
+            (setq u (- n bit31))
+            (setq top (+ 8 (/ u base28)))
+            (setq rest7 (mod u base28)))
+          (progn
+            (setq top (/ n base28))
+            (setq rest7 (mod n base28))))
+      (print-hex-digit top)
+      (print-hex-n rest7 7)))
+
+  (setq a-hi (read-hex32))
+  (setq a-lo (read-hex32))
+  (setq b-hi (read-hex32))
+  (setq b-lo (read-hex32))
+  (setq sum-lo (+ a-lo b-lo))
+  (setq carry (<u sum-lo a-lo))
+  (setq sum-hi (+ (+ a-hi b-hi) carry))
+  (print-hex32 sum-hi)
+  (print-hex32 sum-lo)
+in_stdin: |
+  00000001FFFFFFFF
+  0000000200000005
+out_code: |
+  0000 - 2300005F - jal 95  ; (setq a-hi (read-hex32))
+  0004 - 14104020 - sw t0, zero, 16416  ; (setq a-hi (read-hex32))
+  0008 - 2300005D - jal 93  ; (setq a-lo (read-hex32))
+  000C - 14104024 - sw t0, zero, 16420  ; (setq a-lo (read-hex32))
+  0010 - 2300005B - jal 91  ; (setq b-hi (read-hex32))
+  0014 - 14104028 - sw t0, zero, 16424  ; (setq b-hi (read-hex32))
+  0018 - 23000059 - jal 89  ; (setq b-lo (read-hex32))
+  001C - 1410402C - sw t0, zero, 16428  ; (setq b-lo (read-hex32))
+  0020 - 13104024 - lw t0, zero, 16420  ; (setq sum-lo (+ a-lo b-lo))
+  0024 - 10EEFFFC - addi sp, sp, -4  ; (setq sum-lo (+ a-lo b-lo))
+  0028 - 141E0000 - sw t0, sp, 0  ; (setq sum-lo (+ a-lo b-lo))
+  002C - 1310402C - lw t0, zero, 16428  ; (setq sum-lo (+ a-lo b-lo))
+  0030 - 132E0000 - lw t1, sp, 0  ; (setq sum-lo (+ a-lo b-lo))
+  0034 - 10EE0004 - addi sp, sp, 4  ; (setq sum-lo (+ a-lo b-lo))
+  0038 - 02121000 - add t0, t1, t0  ; (setq sum-lo (+ a-lo b-lo))
+  003C - 14104030 - sw t0, zero, 16432  ; (setq sum-lo (+ a-lo b-lo))
+  0040 - 13104030 - lw t0, zero, 16432  ; (setq carry (<u sum-lo a-lo))
+  0044 - 10EEFFFC - addi sp, sp, -4  ; (setq carry (<u sum-lo a-lo))
+  0048 - 141E0000 - sw t0, sp, 0  ; (setq carry (<u sum-lo a-lo))
+  004C - 13104024 - lw t0, zero, 16420  ; (setq carry (<u sum-lo a-lo))
+  0050 - 132E0000 - lw t1, sp, 0  ; (setq carry (<u sum-lo a-lo))
+  0054 - 10EE0004 - addi sp, sp, 4  ; (setq carry (<u sum-lo a-lo))
+  0058 - 08121000 - sltu t0, t1, t0  ; (setq carry (<u sum-lo a-lo))
+  005C - 14104034 - sw t0, zero, 16436  ; (setq carry (<u sum-lo a-lo))
+  0060 - 13104020 - lw t0, zero, 16416  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0064 - 10EEFFFC - addi sp, sp, -4  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0068 - 141E0000 - sw t0, sp, 0  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  006C - 13104028 - lw t0, zero, 16424  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0070 - 132E0000 - lw t1, sp, 0  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0074 - 10EE0004 - addi sp, sp, 4  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0078 - 02121000 - add t0, t1, t0  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  007C - 10EEFFFC - addi sp, sp, -4  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0080 - 141E0000 - sw t0, sp, 0  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0084 - 13104034 - lw t0, zero, 16436  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0088 - 132E0000 - lw t1, sp, 0  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  008C - 10EE0004 - addi sp, sp, 4  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0090 - 02121000 - add t0, t1, t0  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0094 - 14104038 - sw t0, zero, 16440  ; (setq sum-hi (+ (+ a-hi b-hi) carry))
+  0098 - 13104038 - lw t0, zero, 16440  ; (print-hex32 sum-hi)
+  009C - 10EEFFFC - addi sp, sp, -4  ; (print-hex32 sum-hi)
+  00A0 - 141E0000 - sw t0, sp, 0  ; (print-hex32 sum-hi)
+  00A4 - 230000D3 - jal 211  ; (print-hex32 sum-hi)
+  00A8 - 10EE0004 - addi sp, sp, 4  ; (print-hex32 sum-hi)
+  00AC - 13104030 - lw t0, zero, 16432  ; (print-hex32 sum-lo)
+  00B0 - 10EEFFFC - addi sp, sp, -4  ; (print-hex32 sum-lo)
+  00B4 - 141E0000 - sw t0, sp, 0  ; (print-hex32 sum-lo)
+  00B8 - 230000CE - jal 206  ; (print-hex32 sum-lo)
+  00BC - 10EE0004 - addi sp, sp, 4  ; (print-hex32 sum-lo)
+  00C0 - 00000000 - halt
+  00C4 - 10EEFFF8 - addi sp, sp, -8  ; (defun hex-val (c))
+  00C8 - 14FE0004 - sw ra, sp, 4  ; (defun hex-val (c))
+  00CC - 14DE0000 - sw fp, sp, 0  ; (defun hex-val (c))
+  00D0 - 10DE0000 - addi fp, sp, 0  ; (defun hex-val (c))
+  00D4 - 131D0008 - lw t0, fp, 8  ; (< c 58)
+  00D8 - 10EEFFFC - addi sp, sp, -4  ; (< c 58)
+  00DC - 141E0000 - sw t0, sp, 0  ; (< c 58)
+  00E0 - 1010003A - addi t0, zero, 58  ; (< c 58)
+  00E4 - 132E0000 - lw t1, sp, 0  ; (< c 58)
+  00E8 - 10EE0004 - addi sp, sp, 4  ; (< c 58)
+  00EC - 07121000 - slt t0, t1, t0  ; (< c 58)
+  00F0 - 20100008 - beq t0, zero, 8  ; (if (< c 58) ...)
+  00F4 - 131D0008 - lw t0, fp, 8  ; (- c 48)
+  00F8 - 10EEFFFC - addi sp, sp, -4  ; (- c 48)
+  00FC - 141E0000 - sw t0, sp, 0  ; (- c 48)
+  0100 - 10100030 - addi t0, zero, 48  ; (- c 48)
+  0104 - 132E0000 - lw t1, sp, 0  ; (- c 48)
+  0108 - 10EE0004 - addi sp, sp, 4  ; (- c 48)
+  010C - 03121000 - sub t0, t1, t0  ; (- c 48)
+  0110 - 22000017 - jmp 23  ; (if (< c 58) ...)
+  0114 - 131D0008 - lw t0, fp, 8  ; (< c 97)
+  0118 - 10EEFFFC - addi sp, sp, -4  ; (< c 97)
+  011C - 141E0000 - sw t0, sp, 0  ; (< c 97)
+  0120 - 10100061 - addi t0, zero, 97  ; (< c 97)
+  0124 - 132E0000 - lw t1, sp, 0  ; (< c 97)
+  0128 - 10EE0004 - addi sp, sp, 4  ; (< c 97)
+  012C - 07121000 - slt t0, t1, t0  ; (< c 97)
+  0130 - 20100008 - beq t0, zero, 8  ; (if (< c 97) ...)
+  0134 - 131D0008 - lw t0, fp, 8  ; (- c 55)
+  0138 - 10EEFFFC - addi sp, sp, -4  ; (- c 55)
+  013C - 141E0000 - sw t0, sp, 0  ; (- c 55)
+  0140 - 10100037 - addi t0, zero, 55  ; (- c 55)
+  0144 - 132E0000 - lw t1, sp, 0  ; (- c 55)
+  0148 - 10EE0004 - addi sp, sp, 4  ; (- c 55)
+  014C - 03121000 - sub t0, t1, t0  ; (- c 55)
+  0150 - 22000007 - jmp 7  ; (if (< c 97) ...)
+  0154 - 131D0008 - lw t0, fp, 8  ; (- c 87)
+  0158 - 10EEFFFC - addi sp, sp, -4  ; (- c 87)
+  015C - 141E0000 - sw t0, sp, 0  ; (- c 87)
+  0160 - 10100057 - addi t0, zero, 87  ; (- c 87)
+  0164 - 132E0000 - lw t1, sp, 0  ; (- c 87)
+  0168 - 10EE0004 - addi sp, sp, 4  ; (- c 87)
+  016C - 03121000 - sub t0, t1, t0  ; (- c 87)
+  0170 - 13DE0000 - lw fp, sp, 0  ; (return hex-val)
+  0174 - 13FE0004 - lw ra, sp, 4  ; (return hex-val)
+  0178 - 10EE0008 - addi sp, sp, 8  ; (return hex-val)
+  017C - 24F00000 - jr ra  ; (return hex-val)
+  0180 - 10EEFFF8 - addi sp, sp, -8  ; (defun read-hex32 ())
+  0184 - 14FE0004 - sw ra, sp, 4  ; (defun read-hex32 ())
+  0188 - 14DE0000 - sw fp, sp, 0  ; (defun read-hex32 ())
+  018C - 10DE0000 - addi fp, sp, 0  ; (defun read-hex32 ())
+  0190 - 1510FF00 - lb t0, zero, -256  ; (setq ch (read-char))
+  0194 - 14104000 - sw t0, zero, 16384  ; (setq ch (read-char))
+  0198 - 13104000 - lw t0, zero, 16384  ; (< ch 48)
+  019C - 10EEFFFC - addi sp, sp, -4  ; (< ch 48)
+  01A0 - 141E0000 - sw t0, sp, 0  ; (< ch 48)
+  01A4 - 10100030 - addi t0, zero, 48  ; (< ch 48)
+  01A8 - 132E0000 - lw t1, sp, 0  ; (< ch 48)
+  01AC - 10EE0004 - addi sp, sp, 4  ; (< ch 48)
+  01B0 - 07121000 - slt t0, t1, t0  ; (< ch 48)
+  01B4 - 20100003 - beq t0, zero, 3  ; (while (< ch 48) ...)
+  01B8 - 1510FF00 - lb t0, zero, -256  ; (setq ch (read-char))
+  01BC - 14104000 - sw t0, zero, 16384  ; (setq ch (read-char))
+  01C0 - 2200FFF5 - jmp -11  ; (while (< ch 48) ...)
+  01C4 - 13104000 - lw t0, zero, 16384  ; (setq val (hex-val ch))
+  01C8 - 10EEFFFC - addi sp, sp, -4  ; (setq val (hex-val ch))
+  01CC - 141E0000 - sw t0, sp, 0  ; (setq val (hex-val ch))
+  01D0 - 2300FFBC - jal -68  ; (setq val (hex-val ch))
+  01D4 - 10EE0004 - addi sp, sp, 4  ; (setq val (hex-val ch))
+  01D8 - 14104004 - sw t0, zero, 16388  ; (setq val (hex-val ch))
+  01DC - 10100001 - addi t0, zero, 1  ; (setq i 1)
+  01E0 - 14104008 - sw t0, zero, 16392  ; (setq i 1)
+  01E4 - 13104008 - lw t0, zero, 16392  ; (< i 8)
+  01E8 - 10EEFFFC - addi sp, sp, -4  ; (< i 8)
+  01EC - 141E0000 - sw t0, sp, 0  ; (< i 8)
+  01F0 - 10100008 - addi t0, zero, 8  ; (< i 8)
+  01F4 - 132E0000 - lw t1, sp, 0  ; (< i 8)
+  01F8 - 10EE0004 - addi sp, sp, 4  ; (< i 8)
+  01FC - 07121000 - slt t0, t1, t0  ; (< i 8)
+  0200 - 2010001B - beq t0, zero, 27  ; (while (< i 8) ...)
+  0204 - 13104004 - lw t0, zero, 16388  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0208 - 10EEFFFC - addi sp, sp, -4  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  020C - 141E0000 - sw t0, sp, 0  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0210 - 10100010 - addi t0, zero, 16  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0214 - 132E0000 - lw t1, sp, 0  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0218 - 10EE0004 - addi sp, sp, 4  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  021C - 04121000 - mul t0, t1, t0  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0220 - 10EEFFFC - addi sp, sp, -4  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0224 - 141E0000 - sw t0, sp, 0  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0228 - 1510FF00 - lb t0, zero, -256  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  022C - 10EEFFFC - addi sp, sp, -4  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0230 - 141E0000 - sw t0, sp, 0  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0234 - 2300FFA3 - jal -93  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0238 - 10EE0004 - addi sp, sp, 4  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  023C - 132E0000 - lw t1, sp, 0  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0240 - 10EE0004 - addi sp, sp, 4  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0244 - 02121000 - add t0, t1, t0  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  0248 - 14104004 - sw t0, zero, 16388  ; (setq val (+ (* val 16) (hex-val (read-char))))
+  024C - 13104008 - lw t0, zero, 16392  ; (setq i (+ i 1))
+  0250 - 10EEFFFC - addi sp, sp, -4  ; (setq i (+ i 1))
+  0254 - 141E0000 - sw t0, sp, 0  ; (setq i (+ i 1))
+  0258 - 10100001 - addi t0, zero, 1  ; (setq i (+ i 1))
+  025C - 132E0000 - lw t1, sp, 0  ; (setq i (+ i 1))
+  0260 - 10EE0004 - addi sp, sp, 4  ; (setq i (+ i 1))
+  0264 - 02121000 - add t0, t1, t0  ; (setq i (+ i 1))
+  0268 - 14104008 - sw t0, zero, 16392  ; (setq i (+ i 1))
+  026C - 2200FFDD - jmp -35  ; (while (< i 8) ...)
+  0270 - 13104004 - lw t0, zero, 16388  ; val
+  0274 - 13DE0000 - lw fp, sp, 0  ; (return read-hex32)
+  0278 - 13FE0004 - lw ra, sp, 4  ; (return read-hex32)
+  027C - 10EE0008 - addi sp, sp, 8  ; (return read-hex32)
+  0280 - 24F00000 - jr ra  ; (return read-hex32)
+  0284 - 10EEFFF8 - addi sp, sp, -8  ; (defun print-hex-digit (d))
+  0288 - 14FE0004 - sw ra, sp, 4  ; (defun print-hex-digit (d))
+  028C - 14DE0000 - sw fp, sp, 0  ; (defun print-hex-digit (d))
+  0290 - 10DE0000 - addi fp, sp, 0  ; (defun print-hex-digit (d))
+  0294 - 131D0008 - lw t0, fp, 8  ; (< d 10)
+  0298 - 10EEFFFC - addi sp, sp, -4  ; (< d 10)
+  029C - 141E0000 - sw t0, sp, 0  ; (< d 10)
+  02A0 - 1010000A - addi t0, zero, 10  ; (< d 10)
+  02A4 - 132E0000 - lw t1, sp, 0  ; (< d 10)
+  02A8 - 10EE0004 - addi sp, sp, 4  ; (< d 10)
+  02AC - 07121000 - slt t0, t1, t0  ; (< d 10)
+  02B0 - 20100009 - beq t0, zero, 9  ; (if (< d 10) ...)
+  02B4 - 10100030 - addi t0, zero, 48  ; (print-char (+ 48 d))
+  02B8 - 10EEFFFC - addi sp, sp, -4  ; (print-char (+ 48 d))
+  02BC - 141E0000 - sw t0, sp, 0  ; (print-char (+ 48 d))
+  02C0 - 131D0008 - lw t0, fp, 8  ; (print-char (+ 48 d))
+  02C4 - 132E0000 - lw t1, sp, 0  ; (print-char (+ 48 d))
+  02C8 - 10EE0004 - addi sp, sp, 4  ; (print-char (+ 48 d))
+  02CC - 02121000 - add t0, t1, t0  ; (print-char (+ 48 d))
+  02D0 - 1610FF04 - sb t0, zero, -252  ; (print-char (+ 48 d))
+  02D4 - 22000008 - jmp 8  ; (if (< d 10) ...)
+  02D8 - 10100037 - addi t0, zero, 55  ; (print-char (+ 55 d))
+  02DC - 10EEFFFC - addi sp, sp, -4  ; (print-char (+ 55 d))
+  02E0 - 141E0000 - sw t0, sp, 0  ; (print-char (+ 55 d))
+  02E4 - 131D0008 - lw t0, fp, 8  ; (print-char (+ 55 d))
+  02E8 - 132E0000 - lw t1, sp, 0  ; (print-char (+ 55 d))
+  02EC - 10EE0004 - addi sp, sp, 4  ; (print-char (+ 55 d))
+  02F0 - 02121000 - add t0, t1, t0  ; (print-char (+ 55 d))
+  02F4 - 1610FF04 - sb t0, zero, -252  ; (print-char (+ 55 d))
+  02F8 - 13DE0000 - lw fp, sp, 0  ; (return print-hex-digit)
+  02FC - 13FE0004 - lw ra, sp, 4  ; (return print-hex-digit)
+  0300 - 10EE0008 - addi sp, sp, 8  ; (return print-hex-digit)
+  0304 - 24F00000 - jr ra  ; (return print-hex-digit)
+  0308 - 10EEFFF8 - addi sp, sp, -8  ; (defun print-hex-n (val digits))
+  030C - 14FE0004 - sw ra, sp, 4  ; (defun print-hex-n (val digits))
+  0310 - 14DE0000 - sw fp, sp, 0  ; (defun print-hex-n (val digits))
+  0314 - 10DE0000 - addi fp, sp, 0  ; (defun print-hex-n (val digits))
+  0318 - 131D0008 - lw t0, fp, 8  ; (= digits 1)
+  031C - 10EEFFFC - addi sp, sp, -4  ; (= digits 1)
+  0320 - 141E0000 - sw t0, sp, 0  ; (= digits 1)
+  0324 - 10100001 - addi t0, zero, 1  ; (= digits 1)
+  0328 - 132E0000 - lw t1, sp, 0  ; (= digits 1)
+  032C - 10EE0004 - addi sp, sp, 4  ; (= digits 1)
+  0330 - 09121000 - seq t0, t1, t0  ; (= digits 1)
+  0334 - 2010000C - beq t0, zero, 12  ; (if (= digits 1) ...)
+  0338 - 131D000C - lw t0, fp, 12  ; (print-hex-digit (mod val 16))
+  033C - 10EEFFFC - addi sp, sp, -4  ; (print-hex-digit (mod val 16))
+  0340 - 141E0000 - sw t0, sp, 0  ; (print-hex-digit (mod val 16))
+  0344 - 10100010 - addi t0, zero, 16  ; (print-hex-digit (mod val 16))
+  0348 - 132E0000 - lw t1, sp, 0  ; (print-hex-digit (mod val 16))
+  034C - 10EE0004 - addi sp, sp, 4  ; (print-hex-digit (mod val 16))
+  0350 - 06121000 - mod t0, t1, t0  ; (print-hex-digit (mod val 16))
+  0354 - 10EEFFFC - addi sp, sp, -4  ; (print-hex-digit (mod val 16))
+  0358 - 141E0000 - sw t0, sp, 0  ; (print-hex-digit (mod val 16))
+  035C - 2300FFC9 - jal -55  ; (print-hex-digit (mod val 16))
+  0360 - 10EE0004 - addi sp, sp, 4  ; (print-hex-digit (mod val 16))
+  0364 - 2200001F - jmp 31  ; (if (= digits 1) ...)
+  0368 - 131D000C - lw t0, fp, 12  ; (print-hex-n (/ val 16) (- digits 1))
+  036C - 10EEFFFC - addi sp, sp, -4  ; (print-hex-n (/ val 16) (- digits 1))
+  0370 - 141E0000 - sw t0, sp, 0  ; (print-hex-n (/ val 16) (- digits 1))
+  0374 - 10100010 - addi t0, zero, 16  ; (print-hex-n (/ val 16) (- digits 1))
+  0378 - 132E0000 - lw t1, sp, 0  ; (print-hex-n (/ val 16) (- digits 1))
+  037C - 10EE0004 - addi sp, sp, 4  ; (print-hex-n (/ val 16) (- digits 1))
+  0380 - 05121000 - div t0, t1, t0  ; (print-hex-n (/ val 16) (- digits 1))
+  0384 - 10EEFFFC - addi sp, sp, -4  ; (print-hex-n (/ val 16) (- digits 1))
+  0388 - 141E0000 - sw t0, sp, 0  ; (print-hex-n (/ val 16) (- digits 1))
+  038C - 131D0008 - lw t0, fp, 8  ; (print-hex-n (/ val 16) (- digits 1))
+  0390 - 10EEFFFC - addi sp, sp, -4  ; (print-hex-n (/ val 16) (- digits 1))
+  0394 - 141E0000 - sw t0, sp, 0  ; (print-hex-n (/ val 16) (- digits 1))
+  0398 - 10100001 - addi t0, zero, 1  ; (print-hex-n (/ val 16) (- digits 1))
+  039C - 132E0000 - lw t1, sp, 0  ; (print-hex-n (/ val 16) (- digits 1))
+  03A0 - 10EE0004 - addi sp, sp, 4  ; (print-hex-n (/ val 16) (- digits 1))
+  03A4 - 03121000 - sub t0, t1, t0  ; (print-hex-n (/ val 16) (- digits 1))
+  03A8 - 10EEFFFC - addi sp, sp, -4  ; (print-hex-n (/ val 16) (- digits 1))
+  03AC - 141E0000 - sw t0, sp, 0  ; (print-hex-n (/ val 16) (- digits 1))
+  03B0 - 2300FFD5 - jal -43  ; (print-hex-n (/ val 16) (- digits 1))
+  03B4 - 10EE0008 - addi sp, sp, 8  ; (print-hex-n (/ val 16) (- digits 1))
+  03B8 - 131D000C - lw t0, fp, 12  ; (print-hex-digit (mod val 16))
+  03BC - 10EEFFFC - addi sp, sp, -4  ; (print-hex-digit (mod val 16))
+  03C0 - 141E0000 - sw t0, sp, 0  ; (print-hex-digit (mod val 16))
+  03C4 - 10100010 - addi t0, zero, 16  ; (print-hex-digit (mod val 16))
+  03C8 - 132E0000 - lw t1, sp, 0  ; (print-hex-digit (mod val 16))
+  03CC - 10EE0004 - addi sp, sp, 4  ; (print-hex-digit (mod val 16))
+  03D0 - 06121000 - mod t0, t1, t0  ; (print-hex-digit (mod val 16))
+  03D4 - 10EEFFFC - addi sp, sp, -4  ; (print-hex-digit (mod val 16))
+  03D8 - 141E0000 - sw t0, sp, 0  ; (print-hex-digit (mod val 16))
+  03DC - 2300FFA9 - jal -87  ; (print-hex-digit (mod val 16))
+  03E0 - 10EE0004 - addi sp, sp, 4  ; (print-hex-digit (mod val 16))
+  03E4 - 13DE0000 - lw fp, sp, 0  ; (return print-hex-n)
+  03E8 - 13FE0004 - lw ra, sp, 4  ; (return print-hex-n)
+  03EC - 10EE0008 - addi sp, sp, 8  ; (return print-hex-n)
+  03F0 - 24F00000 - jr ra  ; (return print-hex-n)
+  03F4 - 10EEFFF8 - addi sp, sp, -8  ; (defun print-hex32 (n))
+  03F8 - 14FE0004 - sw ra, sp, 4  ; (defun print-hex32 (n))
+  03FC - 14DE0000 - sw fp, sp, 0  ; (defun print-hex32 (n))
+  0400 - 10DE0000 - addi fp, sp, 0  ; (defun print-hex32 (n))
+  0404 - 10104000 - addi t0, zero, 16384  ; (setq base28 (* 16384 16384))
+  0408 - 10EEFFFC - addi sp, sp, -4  ; (setq base28 (* 16384 16384))
+  040C - 141E0000 - sw t0, sp, 0  ; (setq base28 (* 16384 16384))
+  0410 - 10104000 - addi t0, zero, 16384  ; (setq base28 (* 16384 16384))
+  0414 - 132E0000 - lw t1, sp, 0  ; (setq base28 (* 16384 16384))
+  0418 - 10EE0004 - addi sp, sp, 4  ; (setq base28 (* 16384 16384))
+  041C - 04121000 - mul t0, t1, t0  ; (setq base28 (* 16384 16384))
+  0420 - 1410400C - sw t0, zero, 16396  ; (setq base28 (* 16384 16384))
+  0424 - 10100008 - addi t0, zero, 8  ; (setq bit31 (* 8 base28))
+  0428 - 10EEFFFC - addi sp, sp, -4  ; (setq bit31 (* 8 base28))
+  042C - 141E0000 - sw t0, sp, 0  ; (setq bit31 (* 8 base28))
+  0430 - 1310400C - lw t0, zero, 16396  ; (setq bit31 (* 8 base28))
+  0434 - 132E0000 - lw t1, sp, 0  ; (setq bit31 (* 8 base28))
+  0438 - 10EE0004 - addi sp, sp, 4  ; (setq bit31 (* 8 base28))
+  043C - 04121000 - mul t0, t1, t0  ; (setq bit31 (* 8 base28))
+  0440 - 14104010 - sw t0, zero, 16400  ; (setq bit31 (* 8 base28))
+  0444 - 131D0008 - lw t0, fp, 8  ; (< n 0)
+  0448 - 10EEFFFC - addi sp, sp, -4  ; (< n 0)
+  044C - 141E0000 - sw t0, sp, 0  ; (< n 0)
+  0450 - 10100000 - addi t0, zero, 0  ; (< n 0)
+  0454 - 132E0000 - lw t1, sp, 0  ; (< n 0)
+  0458 - 10EE0004 - addi sp, sp, 4  ; (< n 0)
+  045C - 07121000 - slt t0, t1, t0  ; (< n 0)
+  0460 - 2010001F - beq t0, zero, 31  ; (if (< n 0) ...)
+  0464 - 131D0008 - lw t0, fp, 8  ; (setq u (- n bit31))
+  0468 - 10EEFFFC - addi sp, sp, -4  ; (setq u (- n bit31))
+  046C - 141E0000 - sw t0, sp, 0  ; (setq u (- n bit31))
+  0470 - 13104010 - lw t0, zero, 16400  ; (setq u (- n bit31))
+  0474 - 132E0000 - lw t1, sp, 0  ; (setq u (- n bit31))
+  0478 - 10EE0004 - addi sp, sp, 4  ; (setq u (- n bit31))
+  047C - 03121000 - sub t0, t1, t0  ; (setq u (- n bit31))
+  0480 - 14104014 - sw t0, zero, 16404  ; (setq u (- n bit31))
+  0484 - 10100008 - addi t0, zero, 8  ; (setq top (+ 8 (/ u base28)))
+  0488 - 10EEFFFC - addi sp, sp, -4  ; (setq top (+ 8 (/ u base28)))
+  048C - 141E0000 - sw t0, sp, 0  ; (setq top (+ 8 (/ u base28)))
+  0490 - 13104014 - lw t0, zero, 16404  ; (setq top (+ 8 (/ u base28)))
+  0494 - 10EEFFFC - addi sp, sp, -4  ; (setq top (+ 8 (/ u base28)))
+  0498 - 141E0000 - sw t0, sp, 0  ; (setq top (+ 8 (/ u base28)))
+  049C - 1310400C - lw t0, zero, 16396  ; (setq top (+ 8 (/ u base28)))
+  04A0 - 132E0000 - lw t1, sp, 0  ; (setq top (+ 8 (/ u base28)))
+  04A4 - 10EE0004 - addi sp, sp, 4  ; (setq top (+ 8 (/ u base28)))
+  04A8 - 05121000 - div t0, t1, t0  ; (setq top (+ 8 (/ u base28)))
+  04AC - 132E0000 - lw t1, sp, 0  ; (setq top (+ 8 (/ u base28)))
+  04B0 - 10EE0004 - addi sp, sp, 4  ; (setq top (+ 8 (/ u base28)))
+  04B4 - 02121000 - add t0, t1, t0  ; (setq top (+ 8 (/ u base28)))
+  04B8 - 14104018 - sw t0, zero, 16408  ; (setq top (+ 8 (/ u base28)))
+  04BC - 13104014 - lw t0, zero, 16404  ; (setq rest7 (mod u base28))
+  04C0 - 10EEFFFC - addi sp, sp, -4  ; (setq rest7 (mod u base28))
+  04C4 - 141E0000 - sw t0, sp, 0  ; (setq rest7 (mod u base28))
+  04C8 - 1310400C - lw t0, zero, 16396  ; (setq rest7 (mod u base28))
+  04CC - 132E0000 - lw t1, sp, 0  ; (setq rest7 (mod u base28))
+  04D0 - 10EE0004 - addi sp, sp, 4  ; (setq rest7 (mod u base28))
+  04D4 - 06121000 - mod t0, t1, t0  ; (setq rest7 (mod u base28))
+  04D8 - 1410401C - sw t0, zero, 16412  ; (setq rest7 (mod u base28))
+  04DC - 22000010 - jmp 16  ; (if (< n 0) ...)
+  04E0 - 131D0008 - lw t0, fp, 8  ; (setq top (/ n base28))
+  04E4 - 10EEFFFC - addi sp, sp, -4  ; (setq top (/ n base28))
+  04E8 - 141E0000 - sw t0, sp, 0  ; (setq top (/ n base28))
+  04EC - 1310400C - lw t0, zero, 16396  ; (setq top (/ n base28))
+  04F0 - 132E0000 - lw t1, sp, 0  ; (setq top (/ n base28))
+  04F4 - 10EE0004 - addi sp, sp, 4  ; (setq top (/ n base28))
+  04F8 - 05121000 - div t0, t1, t0  ; (setq top (/ n base28))
+  04FC - 14104018 - sw t0, zero, 16408  ; (setq top (/ n base28))
+  0500 - 131D0008 - lw t0, fp, 8  ; (setq rest7 (mod n base28))
+  0504 - 10EEFFFC - addi sp, sp, -4  ; (setq rest7 (mod n base28))
+  0508 - 141E0000 - sw t0, sp, 0  ; (setq rest7 (mod n base28))
+  050C - 1310400C - lw t0, zero, 16396  ; (setq rest7 (mod n base28))
+  0510 - 132E0000 - lw t1, sp, 0  ; (setq rest7 (mod n base28))
+  0514 - 10EE0004 - addi sp, sp, 4  ; (setq rest7 (mod n base28))
+  0518 - 06121000 - mod t0, t1, t0  ; (setq rest7 (mod n base28))
+  051C - 1410401C - sw t0, zero, 16412  ; (setq rest7 (mod n base28))
+  0520 - 13104018 - lw t0, zero, 16408  ; (print-hex-digit top)
+  0524 - 10EEFFFC - addi sp, sp, -4  ; (print-hex-digit top)
+  0528 - 141E0000 - sw t0, sp, 0  ; (print-hex-digit top)
+  052C - 2300FF55 - jal -171  ; (print-hex-digit top)
+  0530 - 10EE0004 - addi sp, sp, 4  ; (print-hex-digit top)
+  0534 - 1310401C - lw t0, zero, 16412  ; (print-hex-n rest7 7)
+  0538 - 10EEFFFC - addi sp, sp, -4  ; (print-hex-n rest7 7)
+  053C - 141E0000 - sw t0, sp, 0  ; (print-hex-n rest7 7)
+  0540 - 10100007 - addi t0, zero, 7  ; (print-hex-n rest7 7)
+  0544 - 10EEFFFC - addi sp, sp, -4  ; (print-hex-n rest7 7)
+  0548 - 141E0000 - sw t0, sp, 0  ; (print-hex-n rest7 7)
+  054C - 2300FF6E - jal -146  ; (print-hex-n rest7 7)
+  0550 - 10EE0008 - addi sp, sp, 8  ; (print-hex-n rest7 7)
+  0554 - 13DE0000 - lw fp, sp, 0  ; (return print-hex32)
+  0558 - 13FE0004 - lw ra, sp, 4  ; (return print-hex32)
+  055C - 10EE0008 - addi sp, sp, 8  ; (return print-hex32)
+  0560 - 24F00000 - jr ra  ; (return print-hex32)
+  4000 - var ch
+  4004 - var val
+  4008 - var i
+  400C - var base28
+  4010 - var bit31
+  4014 - var u
+  4018 - var top
+  401C - var rest7
+  4020 - var a-hi
+  4024 - var a-lo
+  4028 - var b-hi
+  402C - var b-lo
+  4030 - var sum-lo
+  4034 - var carry
+  4038 - var sum-hi
+out_stdout: |-
+  0000000400000004
+out_journal: |
+  0000: jal 95  ; (setq a-hi (read-hex32))
+    PC:0004 TICK:    1 mPC: 0 fetch     t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000000
+    PC:0180 TICK:    2 mPC:27 jal       t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000004
+
+  0180: addi sp, sp, -8  ; (defun read-hex32 ())
+    PC:0184 TICK:    3 mPC: 0 fetch     t0:00000000 t1:00000000 fp:00000000 sp:0000FE00 ra:00000004
+    PC:0184 TICK:    4 mPC:11 addi      t0:00000000 t1:00000000 fp:00000000 sp:0000FDF8 ra:00000004
+
+  0184: sw ra, sp, 4
+    PC:0188 TICK:    5 mPC: 0 fetch     t0:00000000 t1:00000000 fp:00000000 sp:0000FDF8 ra:00000004
+    PC:0188 TICK:    6 mPC:18 sw check  t0:00000000 t1:00000000 fp:00000000 sp:0000FDF8 ra:00000004
+    PC:0188 TICK:    7 mPC:19 sw mem    t0:00000000 t1:00000000 fp:00000000 sp:0000FDF8 ra:00000004  MEM[FDFC] <- 00000004
+
+  0188: sw fp, sp, 0
+    PC:018C TICK:    8 mPC: 0 fetch     t0:00000000 t1:00000000 fp:00000000 sp:0000FDF8 ra:00000004
+    PC:018C TICK:    9 mPC:18 sw check  t0:00000000 t1:00000000 fp:00000000 sp:0000FDF8 ra:00000004
+    PC:018C TICK:   10 mPC:19 sw mem    t0:00000000 t1:00000000 fp:00000000 sp:0000FDF8 ra:00000004  MEM[FDF8] <- 00000000
+
+  018C: addi fp, sp, 0
+    PC:0190 TICK:   11 mPC: 0 fetch     t0:00000000 t1:00000000 fp:00000000 sp:0000FDF8 ra:00000004
+    PC:0190 TICK:   12 mPC:11 addi      t0:00000000 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004
+
+  0190: lb t0, zero, -256  ; (setq ch (read-char))
+    PC:0194 TICK:   13 mPC: 0 fetch     t0:00000000 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:0194 TICK:   14 mPC:16 lb        t0:00000000 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:0194 TICK:   15 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004  t0 <- IN '0'
+
+  0194: sw t0, zero, 16384
+    PC:0198 TICK:   16 mPC: 0 fetch     t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:0198 TICK:   17 mPC:18 sw check  t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:0198 TICK:   18 mPC:19 sw mem    t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004  MEM[4000] <- 00000030
+
+  0198: lw t0, zero, 16384  ; (< ch 48)
+    PC:019C TICK:   19 mPC: 0 fetch     t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:019C TICK:   20 mPC:14 lw check  t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:019C TICK:   21 mPC:15 lw mem    t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004  t0 <- MEM[4000] 00000030
+
+  019C: addi sp, sp, -4
+    PC:01A0 TICK:   22 mPC: 0 fetch     t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:01A0 TICK:   23 mPC:11 addi      t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000004
+
+  01A0: sw t0, sp, 0
+    PC:01A4 TICK:   24 mPC: 0 fetch     t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000004
+    PC:01A4 TICK:   25 mPC:18 sw check  t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000004
+    PC:01A4 TICK:   26 mPC:19 sw mem    t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000004  MEM[FDF4] <- 00000030
+
+  01A4: addi t0, zero, 48
+    PC:01A8 TICK:   27 mPC: 0 fetch     t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000004
+    PC:01A8 TICK:   28 mPC:11 addi      t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000004
+
+  01A8: lw t1, sp, 0
+    PC:01AC TICK:   29 mPC: 0 fetch     t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000004
+    PC:01AC TICK:   30 mPC:14 lw check  t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000004
+    PC:01AC TICK:   31 mPC:15 lw mem    t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF4 ra:00000004  t1 <- MEM[FDF4] 00000030
+
+  01AC: addi sp, sp, 4
+    PC:01B0 TICK:   32 mPC: 0 fetch     t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF4 ra:00000004
+    PC:01B0 TICK:   33 mPC:11 addi      t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF8 ra:00000004
+
+  01B0: slt t0, t1, t0
+    PC:01B4 TICK:   34 mPC: 0 fetch     t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:01B4 TICK:   35 mPC: 8 slt       t0:00000000 t1:00000030 fp:0000FDF8 sp:0000FDF8 ra:00000004
+
+  01B4: beq t0, zero, 3  ; (while (< ch 48) ...)
+    PC:01B8 TICK:   36 mPC: 0 fetch     t0:00000000 t1:00000030 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:01B8 TICK:   37 mPC:23 beq       t0:00000000 t1:00000030 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:01C4 TICK:   38 mPC:24 jmp       t0:00000000 t1:00000030 fp:0000FDF8 sp:0000FDF8 ra:00000004
+
+  01C4: lw t0, zero, 16384  ; (setq val (hex-val ch))
+    PC:01C8 TICK:   39 mPC: 0 fetch     t0:00000000 t1:00000030 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:01C8 TICK:   40 mPC:14 lw check  t0:00000000 t1:00000030 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:01C8 TICK:   41 mPC:15 lw mem    t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF8 ra:00000004  t0 <- MEM[4000] 00000030
+
+  01C8: addi sp, sp, -4
+    PC:01CC TICK:   42 mPC: 0 fetch     t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF8 ra:00000004
+    PC:01CC TICK:   43 mPC:11 addi      t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF4 ra:00000004
+
+  01CC: sw t0, sp, 0
+    PC:01D0 TICK:   44 mPC: 0 fetch     t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF4 ra:00000004
+    PC:01D0 TICK:   45 mPC:18 sw check  t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF4 ra:00000004
+    PC:01D0 TICK:   46 mPC:19 sw mem    t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF4 ra:00000004  MEM[FDF4] <- 00000030
+
+  01D0: jal -68
+    PC:01D4 TICK:   47 mPC: 0 fetch     t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF4 ra:00000004
+    PC:00C4 TICK:   48 mPC:27 jal       t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF4 ra:000001D4
+
+  00C4: addi sp, sp, -8  ; (defun hex-val (c))
+    PC:00C8 TICK:   49 mPC: 0 fetch     t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDF4 ra:000001D4
+    PC:00C8 TICK:   50 mPC:11 addi      t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDEC ra:000001D4
+
+  00C8: sw ra, sp, 4
+    PC:00CC TICK:   51 mPC: 0 fetch     t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDEC ra:000001D4
+    PC:00CC TICK:   52 mPC:18 sw check  t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDEC ra:000001D4
+    PC:00CC TICK:   53 mPC:19 sw mem    t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDEC ra:000001D4  MEM[FDF0] <- 000001D4
+
+  00CC: sw fp, sp, 0
+    PC:00D0 TICK:   54 mPC: 0 fetch     t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDEC ra:000001D4
+    PC:00D0 TICK:   55 mPC:18 sw check  t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDEC ra:000001D4
+    PC:00D0 TICK:   56 mPC:19 sw mem    t0:00000030 t1:00000030 fp:0000FDF8 sp:0000FDEC ra:000001D4  MEM[FDEC] <- 0000FDF8
+
+  ...
+    PC:022C TICK:  160 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:000001D4  t0 <- IN '0'
+    PC:022C TICK:  303 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK:  446 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK:  589 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK:  732 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK:  875 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 1018 mPC:17 read-in   t0:00000031 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '1'
+    PC:0194 TICK: 1168 mPC:17 read-in   t0:00000046 t1:00000008 fp:0000FDF8 sp:0000FDF8 ra:0000000C  t0 <- IN 'F'
+    PC:022C TICK: 1333 mPC:17 read-in   t0:00000046 t1:0000000F fp:0000FDF8 sp:0000FDF4 ra:000001D4  t0 <- IN 'F'
+    PC:022C TICK: 1496 mPC:17 read-in   t0:00000046 t1:000000FF fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN 'F'
+    PC:022C TICK: 1659 mPC:17 read-in   t0:00000046 t1:00000FFF fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN 'F'
+    PC:022C TICK: 1822 mPC:17 read-in   t0:00000046 t1:0000FFFF fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN 'F'
+    PC:022C TICK: 1985 mPC:17 read-in   t0:00000046 t1:000FFFFF fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN 'F'
+    PC:022C TICK: 2148 mPC:17 read-in   t0:00000046 t1:00FFFFFF fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN 'F'
+    PC:022C TICK: 2311 mPC:17 read-in   t0:00000046 t1:0FFFFFFF fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN 'F'
+    PC:0194 TICK: 2481 mPC:17 read-in   t0:0000000A t1:00000008 fp:0000FDF8 sp:0000FDF8 ra:00000014  t0 <- IN '\n'
+    PC:01BC TICK: 2506 mPC:17 read-in   t0:00000030 t1:0000000A fp:0000FDF8 sp:0000FDF8 ra:00000014  t0 <- IN '0'
+    PC:022C TICK: 2653 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:000001D4  t0 <- IN '0'
+    PC:022C TICK: 2796 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 2939 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 3082 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 3225 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 3368 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 3511 mPC:17 read-in   t0:00000032 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '2'
+    PC:0194 TICK: 3661 mPC:17 read-in   t0:00000030 t1:00000008 fp:0000FDF8 sp:0000FDF8 ra:0000001C  t0 <- IN '0'
+    PC:022C TICK: 3806 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:000001D4  t0 <- IN '0'
+    PC:022C TICK: 3949 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 4092 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 4235 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 4378 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 4521 mPC:17 read-in   t0:00000030 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '0'
+    PC:022C TICK: 4664 mPC:17 read-in   t0:00000035 t1:00000000 fp:0000FDF8 sp:0000FDF4 ra:00000238  t0 <- IN '5'
+    PC:02D4 TICK: 5057 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FDE8 sp:0000FDE8 ra:00000530  OUT <- '0'
+    PC:02D4 TICK: 5646 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FD78 sp:0000FD78 ra:00000360  OUT <- '0'
+    PC:02D4 TICK: 5747 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FD88 sp:0000FD88 ra:000003E0  OUT <- '0'
+    PC:02D4 TICK: 5846 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FD98 sp:0000FD98 ra:000003E0  OUT <- '0'
+    PC:02D4 TICK: 5945 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FDA8 sp:0000FDA8 ra:000003E0  OUT <- '0'
+    PC:02D4 TICK: 6044 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FDB8 sp:0000FDB8 ra:000003E0  OUT <- '0'
+    PC:02D4 TICK: 6143 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FDC8 sp:0000FDC8 ra:000003E0  OUT <- '0'
+    PC:02D4 TICK: 6242 mPC:22 write-out t0:00000034 t1:00000030 fp:0000FDD8 sp:0000FDD8 ra:000003E0  OUT <- '4'
+    PC:02D4 TICK: 6460 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FDE8 sp:0000FDE8 ra:00000530  OUT <- '0'
+    PC:02D4 TICK: 7049 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FD78 sp:0000FD78 ra:00000360  OUT <- '0'
+    PC:02D4 TICK: 7150 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FD88 sp:0000FD88 ra:000003E0  OUT <- '0'
+    PC:02D4 TICK: 7249 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FD98 sp:0000FD98 ra:000003E0  OUT <- '0'
+    PC:02D4 TICK: 7348 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FDA8 sp:0000FDA8 ra:000003E0  OUT <- '0'
+    PC:02D4 TICK: 7447 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FDB8 sp:0000FDB8 ra:000003E0  OUT <- '0'
+    PC:02D4 TICK: 7546 mPC:22 write-out t0:00000030 t1:00000030 fp:0000FDC8 sp:0000FDC8 ra:000003E0  OUT <- '0'
+    PC:02D4 TICK: 7645 mPC:22 write-out t0:00000034 t1:00000030 fp:0000FDD8 sp:0000FDD8 ra:000003E0  OUT <- '4'
+  ...
+    PC:055C TICK: 7676 mPC:14 lw check  t0:00000034 t1:00000030 fp:00000000 sp:0000FDF4 ra:00000550
+    PC:055C TICK: 7677 mPC:15 lw mem    t0:00000034 t1:00000030 fp:00000000 sp:0000FDF4 ra:000000BC  ra <- MEM[FDF8] 000000BC
+
+  055C: addi sp, sp, 8
+    PC:0560 TICK: 7678 mPC: 0 fetch     t0:00000034 t1:00000030 fp:00000000 sp:0000FDF4 ra:000000BC
+    PC:0560 TICK: 7679 mPC:11 addi      t0:00000034 t1:00000030 fp:00000000 sp:0000FDFC ra:000000BC
+
+  0560: jr ra
+    PC:0564 TICK: 7680 mPC: 0 fetch     t0:00000034 t1:00000030 fp:00000000 sp:0000FDFC ra:000000BC
+    PC:00BC TICK: 7681 mPC:28 jr        t0:00000034 t1:00000030 fp:00000000 sp:0000FDFC ra:000000BC
+
+  00BC: addi sp, sp, 4
+    PC:00C0 TICK: 7682 mPC: 0 fetch     t0:00000034 t1:00000030 fp:00000000 sp:0000FDFC ra:000000BC
+    PC:00C0 TICK: 7683 mPC:11 addi      t0:00000034 t1:00000030 fp:00000000 sp:0000FE00 ra:000000BC
+
+  00C0: halt
+    PC:00C4 TICK: 7684 mPC: 0 fetch     t0:00000034 t1:00000030 fp:00000000 sp:0000FE00 ra:000000BC
+    PC:00C4 TICK: 7685 mPC: 1 halt      t0:00000034 t1:00000030 fp:00000000 sp:0000FE00 ra:000000BC
+
+  output: "0000000400000004"  ticks: 7685  instructions: 3154  stop: halt
