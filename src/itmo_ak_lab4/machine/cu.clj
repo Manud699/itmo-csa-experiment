@@ -25,7 +25,7 @@
   :branch goes to next-addr when the condition (inverted if inv) is true,
   otherwise to mPC+1. :map takes the opcode from DOUT[31:24] (MAP ROM)."
   [mpc row flags]
-  (let [cond-val (mux-cond (:cond row) flags)
+  (let [cond-val (mux-cond (:sel-cond row) flags)
         take? (if (:inv row) (not cond-val) cond-val)]
     (case (:next row)
       :fetch    0

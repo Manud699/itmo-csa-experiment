@@ -23,12 +23,12 @@
 
 (def default-row
   "Fields of a row: the DataPath signals plus the ControlUnit fields
-  halt, next (:fetch :inc :jump :map :branch), cond (:z :eq-in :eq-out),
+  halt, next (:fetch :inc :jump :map :branch), sel-cond (:z :eq-in :eq-out),
   inv and next-addr."
   {:signals default-signals
    :halt false
    :next :fetch
-   :cond false
+   :sel-cond false
    :inv false
    :next-addr 0})
 
@@ -112,7 +112,7 @@
               :sel-b    :ext
               :alu-op   :add
               :sel-addr :alu}
-             {:next :branch :cond :eq-in :inv false :next-addr 17})
+             {:next :branch :sel-cond :eq-in :inv false :next-addr 17})
 
    ;; 15: LW-MEM  reg[a] <- word from RAM
    (make-row {:sel-a    :br1
@@ -139,7 +139,7 @@
               :sel-br   :dout
               :sel-wa   :a
               :wr-br    true}
-             {:next :branch :cond :eq-in :inv true :next-addr 0})
+             {:next :branch :sel-cond :eq-in :inv true :next-addr 0})
 
    ;; 17: READ-IN (shared by lw/lb)  reg[a] <- IN 0xFF00
    (make-row {:sel-dout :in
@@ -154,7 +154,7 @@
               :sel-b    :ext
               :alu-op   :add
               :sel-addr :alu}
-             {:next :branch :cond :eq-out :inv false :next-addr 22})
+             {:next :branch :sel-cond :eq-out :inv false :next-addr 22})
 
    ;; 19: SW-MEM  RAM <- word BR2
    (make-row {:sel-ra   :a
@@ -173,7 +173,7 @@
               :sel-b    :ext
               :alu-op   :add
               :sel-addr :alu}
-             {:next :branch :cond :eq-out :inv false :next-addr 22})
+             {:next :branch :sel-cond :eq-out :inv false :next-addr 22})
 
    ;; 21: SB-MEM  RAM <- low byte of BR2
    (make-row {:sel-ra   :a
@@ -195,7 +195,7 @@
               :sel-a  :br1
               :sel-b  :br2
               :alu-op :sub}
-             {:next :branch :cond :z :inv true :next-addr 0})
+             {:next :branch :sel-cond :z :inv true :next-addr 0})
 
    ;; 24: JMP (also the taken branch of BEQ)  PC <- PC + imm*4
    (make-row {:sel-a    :pc
@@ -211,7 +211,7 @@
               :sel-a  :br1
               :sel-b  :br2
               :alu-op :sub}
-             {:next :branch :cond :z :inv false :next-addr 0})
+             {:next :branch :sel-cond :z :inv false :next-addr 0})
 
    ;; 26: BNE taken  PC <- PC + imm*4
    (make-row {:sel-a    :pc

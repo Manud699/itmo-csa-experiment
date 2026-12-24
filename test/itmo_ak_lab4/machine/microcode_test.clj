@@ -23,4 +23,4 @@
       (doseq [row mc/microprogram-memory]
         (is (<= 0 (:next-addr row) (dec n)))
         (when (= :branch (:next row))
-          (is (contains? #{:z :eq-in :eq-out} (:cond row))))))))
+          (is (contains? #{:z :eq-in :eq-out} (:sel-cond row))))))))
