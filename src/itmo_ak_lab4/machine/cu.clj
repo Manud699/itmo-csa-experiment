@@ -41,16 +41,16 @@
   the counters (:ticks, :instructions) and the stop flags (:halted?,
   :stop-reason). Returns that map as it is after the tick."
   [processor-state]
-  (let [mpc     (:mpc processor-state)
-        row     (get mc/microprogram-memory mpc)
-        res     (dp/step (:dp processor-state) (:signals row))
-        reason  (cond
-                  (:halt row)     :halt
-                  (:in-empty res) :input-empty
-                  :else           nil)
-        next-pc (if reason mpc (jump-logic mpc row res))]
+  (let [mpc      (:mpc processor-state)
+        row      (get mc/microprogram-memory mpc)
+        res      (dp/step (:dp processor-state) (:signals row))
+        reason   (cond
+                   (:halt row)     :halt
+                   (:in-empty res) :input-empty
+                   :else           nil)
+        next-mpc (if reason mpc (jump-logic mpc row res))]
     {:dp           (if (:in-empty res) (:dp processor-state) (:dp res))
-     :mpc          next-pc
+     :mpc          next-mpc
      :halted?      (some? reason)
      :stop-reason  reason
      :ticks        (inc (:ticks processor-state))
