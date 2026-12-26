@@ -36,24 +36,27 @@
 
 (defn tick
   "One tick = one microinstruction. Stops on halt or when IN 0xFF00 is read
-  with an empty input buffer (then the DataPath is not changed)."
-  [state]
-  (let [mpc     (:mpc state)
+  with an empty input buffer (then the DataPath is not changed).
+  processor-state is the map built by init-cu: the DataPath (:dp), the mPC (:mpc),
+  the counters (:ticks, :instructions) and the stop flags (:halted?,
+  :stop-reason). Returns that map as it is after the tick."
+  [processor-state]
+  (let [mpc     (:mpc processor-state)
         row     (get mc/microprogram-memory mpc)
-        res     (dp/step (:dp state) (:signals row))
+        res     (dp/step (:dp processor-state) (:signals row))
         reason  (cond
                   (:halt row)     :halt
                   (:in-empty res) :input-empty
                   :else           nil)
         next-pc (if reason mpc (jump-logic mpc row res))]
-    {:dp           (if (:in-empty res) (:dp state) (:dp res))
+    {:dp           (if (:in-empty res) (:dp processor-state) (:dp res))
      :mpc          next-pc
      :halted?      (some? reason)
      :stop-reason  reason
-     :ticks        (inc (:ticks state))
+     :ticks        (inc (:ticks processor-state))
      :instructions (if (= :map (:next row))
-                     (inc (:instructions state))
-                     (:instructions state))}))
+                     (inc (:instructions processor-state))
+                     (:instructions processor-state))}))
 
 (def default-tick-limit
   "Safety limit: a program that never stops is cut here."
@@ -65,13 +68,13 @@
   ([memory input]
    (run memory input default-tick-limit))
   ([memory input tick-limit]
-   (loop [state (init-cu memory (map int input))]
+   (loop [processor-state (init-cu memory (map int input))]
      (cond
-       (:halted? state)
-       state
+       (:halted? processor-state)
+       processor-state
 
-       (>= (:ticks state) tick-limit)
-       (assoc state :halted? true :stop-reason :tick-limit)
+       (>= (:ticks processor-state) tick-limit)
+       (assoc processor-state :halted? true :stop-reason :tick-limit)
 
        :else
-       (recur (tick state))))))
+       (recur (tick processor-state))))))
