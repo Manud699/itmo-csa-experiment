@@ -35,11 +35,8 @@
       :branch   (if take? (:next-addr row) (inc mpc)))))
 
 (defn tick
-  "One tick = one microinstruction. Stops on halt or when IN 0xFF00 is read
-  with an empty input buffer (then the DataPath is not changed).
-  processor-state is the map built by init-cu: the DataPath (:dp), the mPC (:mpc),
-  the counters (:ticks, :instructions) and the stop flags (:halted?,
-  :stop-reason). Returns that map as it is after the tick."
+  "Run one microinstruction: takes the processor state (see init-cu) and
+  returns the next one. Stops on halt or when it reads IN with no input left."
   [processor-state]
   (let [mpc      (:mpc processor-state)
         row      (get mc/microprogram-memory mpc)
