@@ -58,7 +58,3 @@
   [path]
   (let [raw-bytes (java.nio.file.Files/readAllBytes (.toPath (io/file path)))]
     (write-bytes (init-memory) isa/code-start raw-bytes)))
-
-(comment
-  (def m (load-binary "examples/hi.bin"))
-  (map #(format "%02X" %) (subvec m 0 20)))

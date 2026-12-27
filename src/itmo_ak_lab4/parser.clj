@@ -39,13 +39,3 @@
       forms
       (let [[form ts-after] (read-form ts)]
         (recur (conj forms form) ts-after)))))
-
-(comment
-  (tokenize "(+ 1 2)")
-  (count (tokenize "(print-str \"Hello, world!\")"))
-  (count (tokenize "(if (= (mod n 2) 0) (/ n 2) (+ 1 (* 3 n)))"))
-  (parse-atom "\"hola\"")
-  (map parse-atom (tokenize "(+ 1 2)"))
-  (read-form ["42" "x" ")"])
-  (read-form (tokenize "(+ 1 (* 2 3))"))
-  (parse "(setq x 1) (print-char x)"))

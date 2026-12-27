@@ -194,28 +194,3 @@
      :eq-out eq-out
      :dout   dout
      :in-empty (and (= (:sel-dout signals) :in) (empty? in))}))
-
-(comment
-  (def dp0 (init-datapath (mem/load-binary "examples/hi.bin") []))
-
-  ;; Tick 1: fetch (IR <- mem[0x0000], PC <- PC + 4)
-  (def r1 (step dp0 {:sel-addr :pc
-                     :oe       :word
-                     :sel-dout :mem
-                     :latch-ir true
-                     :sel-pc   :pc+4
-                     :latch-pc true}))
-
-  (isa/decode (:ir (:dp r1))) ; => {:op :addi, :a :t0, :b :zero, :imm 72}
-  (:pc (:dp r1))              ; => 4
-
-  ;; Tick 2: execute addi (reg[a] <- BR1 + EXT)
-  (def r2 (step (:dp r1) {:sel-a   :br1
-                          :sel-ext :sign
-                          :sel-b   :ext
-                          :alu-op  :add
-                          :sel-br  :alu
-                          :sel-wa  :a
-                          :wr-br   true}))
-
-  (read-reg (:regs (:dp r2)) 1)) ; => 72 (ASCII 'H' stored in t0)
