@@ -25,7 +25,7 @@
   :branch goes to next-addr when the condition (inverted if inv) is true,
   otherwise to mPC+1. :map takes the opcode from DOUT[31:24] (MAP ROM)."
   [mpc row flags]
-  (let [cond-val (mux-cond (:cond row) flags)
+  (let [cond-val (mux-cond (:sel-cond row) flags)
         take? (if (:inv row) (not cond-val) cond-val)]
     (case (:next row)
       :fetch    0
@@ -35,25 +35,25 @@
       :branch   (if take? (:next-addr row) (inc mpc)))))
 
 (defn tick
-  "One tick = one microinstruction. Stops on halt or when IN 0xFF00 is read
-  with an empty input buffer (then the DataPath is not changed)."
-  [state]
-  (let [mpc     (:mpc state)
-        row     (get mc/microprogram-memory mpc)
-        res     (dp/step (:dp state) (:signals row))
-        reason  (cond
-                  (:halt row)     :halt
-                  (:in-empty res) :input-empty
-                  :else           nil)
-        next-pc (if reason mpc (jump-logic mpc row res))]
-    {:dp           (if (:in-empty res) (:dp state) (:dp res))
-     :mpc          next-pc
+  "Run one microinstruction: takes the processor state (see init-cu) and
+  returns the next one. Stops on halt or when it reads IN with no input left."
+  [processor-state]
+  (let [mpc      (:mpc processor-state)
+        row      (get mc/microprogram-memory mpc)
+        res      (dp/step (:dp processor-state) (:signals row))
+        reason   (cond
+                   (:halt row)     :halt
+                   (:in-empty res) :input-empty
+                   :else           nil)
+        next-mpc (if reason mpc (jump-logic mpc row res))]
+    {:dp           (if (:in-empty res) (:dp processor-state) (:dp res))
+     :mpc          next-mpc
      :halted?      (some? reason)
      :stop-reason  reason
-     :ticks        (inc (:ticks state))
+     :ticks        (inc (:ticks processor-state))
      :instructions (if (= :map (:next row))
-                     (inc (:instructions state))
-                     (:instructions state))}))
+                     (inc (:instructions processor-state))
+                     (:instructions processor-state))}))
 
 (def default-tick-limit
   "Safety limit: a program that never stops is cut here."
@@ -65,13 +65,13 @@
   ([memory input]
    (run memory input default-tick-limit))
   ([memory input tick-limit]
-   (loop [state (init-cu memory (map int input))]
+   (loop [processor-state (init-cu memory (map int input))]
      (cond
-       (:halted? state)
-       state
+       (:halted? processor-state)
+       processor-state
 
-       (>= (:ticks state) tick-limit)
-       (assoc state :halted? true :stop-reason :tick-limit)
+       (>= (:ticks processor-state) tick-limit)
+       (assoc processor-state :halted? true :stop-reason :tick-limit)
 
        :else
-       (recur (tick state))))))
+       (recur (tick processor-state))))))

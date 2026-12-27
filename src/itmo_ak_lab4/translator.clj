@@ -367,15 +367,3 @@
       (println "source LoC:" (count (str/split-lines (slurp source)))
                "code instr:" (count instructions)))
     (println "Usage: lein run -m itmo-ak-lab4.translator <source.lisp> <target.bin>")))
-
-(comment
-  (translate {} 5)
-  (run! prn (translate {} '(+ 1 2)))
-  (map #(format "0x%08X" (isa/encode %)) (translate {} '(print-char (read-char))))
-  (variable-table (parser/parse "(setq i 0) (setq n (+ i 1)) (setq i 5)"))
-  (run! println (debug-lines (translate-program (slurp "examples/count.lisp"))))
-  (program-env (parser/parse (slurp "examples/hello.lisp")))
-  (data-bytes (program-env (parser/parse "(setq x \"Hi\")")))
-  (run! prn (translate-program "(print-char 72) (print-char 105)"))
-  (run! println (debug-lines (translate-program "(if (< 1 2) (print-char 89) (print-char 78))")))
-  (run! println (debug-lines (translate-program "(while 1 (print-char (read-char)))"))))

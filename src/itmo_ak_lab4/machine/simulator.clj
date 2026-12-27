@@ -221,11 +221,3 @@
             (println (format-summary state)))
         (println (journal-text state))))
     (println "Usage: lein run -m itmo-ak-lab4.machine.simulator <program.bin> [input.txt] [journal.txt]")))
-
-(comment
-  (let [bin "examples/hi.bin"]
-    (println (journal-text (run-with-journal (mem/load-binary bin) "" (load-sources (debug-path bin))))))
-  (let [bin "examples/count.bin"]
-    (println (journal-text (run-with-journal (mem/load-binary bin) "" (load-sources (debug-path bin))))))
-  (let [bin "examples/cat.bin"]
-    (println (journal-text (run-with-journal (mem/load-binary bin) "ab" (load-sources (debug-path bin)))))))
