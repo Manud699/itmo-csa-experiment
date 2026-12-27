@@ -88,7 +88,8 @@
              {:next :fetch})
 
    ;; 12: LUI  reg[a] <- 0 + (imm << 16)
-   (make-row {:sel-ext :upper
+   (make-row {:sel-a   :br1
+              :sel-ext :upper
               :sel-b   :ext
               :alu-op  :add
               :sel-br  :alu
